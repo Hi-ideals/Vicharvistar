@@ -1,0 +1,131 @@
+import { useEffect, useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import api, { errMsg } from '../services/api';
+import { useAuth } from '../store/AuthContext';
+import { Field, ImageField, Pager, StatusBadge, dt, toast, toastErr } from './ui';
+
+/* ---------------- comments ---------------- */
+export function Comments() {
+  const qc = useQueryClient(); const [status, setStatus] = useState('pending'); const [page, setPage] = useState(1); const { can } = useAuth();
+  const { data } = useQuery({ queryKey: ['comments-admin', status, page], queryFn: () => api.get('/admin/comments', { params: { status, page } }).then((r) => r.data), placeholderData: (p) => p });
+  const refresh = () => { qc.invalidateQueries({ queryKey: ['comments-admin'] }); qc.invalidateQueries({ queryKey: ['dash'] }); };
+  const mod = useMutation({ mutationFn: ({ id, status }) => api.patch(`/admin/comments/${id}`, { status }), onSuccess: refresh, onError: toastErr });
+  const del = useMutation({ mutationFn: (id) => api.delete(`/admin/comments/${id}`), onSuccess: () => { toast('Deleted'); refresh(); }, onError: toastErr });
+  return (<>
+    <div className="d-flex gap-2 align-items-center mb-3"><h4 className="m-0 me-auto">Comments</h4>{['pending', 'approved', 'rejected'].map((s) => <button key={s} className={`btn btn-sm ${status === s ? 'btn-dark' : 'btn-outline-dark'}`} onClick={() => { setStatus(s); setPage(1); }}>{s}</button>)}</div>
+    <div className="panel p-0"><table className="table mb-0"><tbody>{(data ? data.data : []).map((c) => <tr key={c.id}><td><b>{c.author_name}</b> <span className="text-muted small">{c.author_email}</span><div>{c.body}</div><div className="small text-muted">on <a href={`/kn/news/${c.news_slug}`} target="_blank" rel="noopener noreferrer">{c.news_title}</a> · {dt(c.created_at)}</div></td>
+      <td className="text-end text-nowrap">{status !== 'approved' && <button className="btn btn-sm btn-success me-1" onClick={() => mod.mutate({ id: c.id, status: 'approved' })}>Approve</button>}{status !== 'rejected' && <button className="btn btn-sm btn-outline-secondary me-1" onClick={() => mod.mutate({ id: c.id, status: 'rejected' })}>Reject</button>}{can('delete') && <button className="btn btn-sm btn-outline-danger" onClick={() => del.mutate(c.id)}>Delete</button>}</td></tr>)}
+      {data && !data.data.length && <tr><td className="text-center text-muted py-4">No {status} comments.</td></tr>}</tbody></table></div>
+    <Pager meta={data && data.meta} onChange={setPage} />
+  </>);
+}
+
+/* ---------------- subscribers ---------------- */
+export function Subscribers() {
+  const qc = useQueryClient(); const [page, setPage] = useState(1);
+  const { data } = useQuery({ queryKey: ['subs', page], queryFn: () => api.get('/admin/subscribers', { params: { page } }).then((r) => r.data), placeholderData: (p) => p });
+  const del = useMutation({ mutationFn: (id) => api.delete(`/admin/subscribers/${id}`), onSuccess: () => { qc.invalidateQueries({ queryKey: ['subs'] }); toast('Removed'); }, onError: toastErr });
+  const csv = () => { const rows = (data ? data.data : []).map((s) => `${s.email},${s.lang},${s.created_at}`); const b = new Blob([`email,language,subscribed_at\n${rows.join('\n')}`], { type: 'text/csv' }); const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'subscribers.csv'; a.click(); URL.revokeObjectURL(a.href); };
+  return (<>
+    <div className="d-flex align-items-center mb-3"><h4 className="m-0 me-auto">Newsletter subscribers</h4><button className="btn btn-outline-dark" onClick={csv}>Export this page (CSV)</button></div>
+    <div className="panel p-0"><table className="table mb-0"><thead><tr><th>Email</th><th>Language</th><th>Active</th><th>Subscribed</th><th /></tr></thead><tbody>{(data ? data.data : []).map((s) => <tr key={s.id}><td>{s.email}</td><td>{s.lang}</td><td>{s.is_active ? '✔' : '—'}</td><td>{dt(s.created_at)}</td><td className="text-end"><button className="btn btn-sm btn-outline-danger" onClick={() => del.mutate(s.id)}>Remove</button></td></tr>)}</tbody></table></div>
+    <Pager meta={data && data.meta} onChange={setPage} />
+  </>);
+}
+
+/* ---------------- audit logs ---------------- */
+export function AuditLogs() {
+  const [page, setPage] = useState(1); const [entity, setEntity] = useState(''); const [action, setAction] = useState('');
+  const { data } = useQuery({ queryKey: ['audit', page, entity, action], queryFn: () => api.get('/admin/audit-logs', { params: { page, limit: 50, entity: entity || undefined, action: action || undefined } }).then((r) => r.data), placeholderData: (p) => p });
+  return (<>
+    <div className="d-flex gap-2 align-items-center mb-3"><h4 className="m-0 me-auto">Audit logs</h4>
+      <select className="form-select" style={{ maxWidth: 170 }} value={entity} onChange={(e) => { setEntity(e.target.value); setPage(1); }}><option value="">All entities</option>{['news', 'user', 'category', 'district', 'media', 'advertisement', 'settings', 'page', 'reporter', 'comment', 'gallery', 'video'].map((e) => <option key={e}>{e}</option>)}</select>
+      <select className="form-select" style={{ maxWidth: 150 }} value={action} onChange={(e) => { setAction(e.target.value); setPage(1); }}><option value="">All actions</option>{['create', 'update', 'delete', 'status', 'login', 'login_failed', 'logout', 'upload', 'duplicate', 'moderate'].map((e) => <option key={e}>{e}</option>)}</select></div>
+    <div className="panel p-0"><div className="table-responsive"><table className="table table-sm table-hover mb-0"><thead><tr><th>When</th><th>User</th><th>Action</th><th>Entity</th><th>Details</th><th>IP</th></tr></thead>
+      <tbody>{(data ? data.data : []).map((l) => <tr key={l.id}><td className="text-nowrap">{dt(l.created_at)}</td><td>{l.user_name || <span className="text-muted">—</span>}<div className="small text-muted">{l.user_email}</div></td><td><span className="badge bg-dark">{l.action}</span></td><td>{l.entity} {l.entity_id && `#${l.entity_id}`}</td><td className="small text-muted" style={{ maxWidth: 360, wordBreak: 'break-all' }}>{l.details}</td><td className="small">{l.ip}</td></tr>)}</tbody></table></div></div>
+    <Pager meta={data && data.meta} onChange={setPage} />
+  </>);
+}
+
+/* ---------------- profile ---------------- */
+export function Profile() {
+  const { logout, user } = useAuth(); const [f, setF] = useState({ current_password: '', new_password: '', confirm: '' }); const [msg, setMsg] = useState(null);
+  const submit = async (e) => {
+    e.preventDefault(); setMsg(null);
+    if (f.new_password !== f.confirm) return setMsg({ err: 'New passwords do not match' });
+    try { await api.post('/auth/change-password', { current_password: f.current_password, new_password: f.new_password }); toast('Password changed — please sign in again'); setTimeout(logout, 900); } catch (x) { setMsg({ err: errMsg(x) }); }
+  };
+  return (<div style={{ maxWidth: 460 }}><h4>Change password</h4><p className="text-muted">Signed in as {user.email}</p>
+    <form className="panel" onSubmit={submit}>
+      <Field label="Current password"><input type="password" className="form-control" required autoComplete="current-password" value={f.current_password} onChange={(e) => setF({ ...f, current_password: e.target.value })} /></Field>
+      <Field label="New password" hint="At least 10 characters"><input type="password" className="form-control" required minLength={10} autoComplete="new-password" value={f.new_password} onChange={(e) => setF({ ...f, new_password: e.target.value })} /></Field>
+      <Field label="Confirm new password"><input type="password" className="form-control" required autoComplete="new-password" value={f.confirm} onChange={(e) => setF({ ...f, confirm: e.target.value })} /></Field>
+      {msg && <div className="alert alert-danger py-2">{msg.err}</div>}<button className="btn btn-danger">Update password</button></form></div>);
+}
+
+/* ---------------- website settings ---------------- */
+const GROUPS = [
+  ['Identity', [['site_name_kn', 'Site name (ಕನ್ನಡ)', 'kn'], ['site_name_en', 'Site name (English)'], ['tagline_kn', 'Tagline (ಕನ್ನಡ)', 'kn'], ['tagline_en', 'Tagline (English)'], ['logo', 'Logo', 'image'], ['favicon', 'Favicon (served by the site as /favicon.svg unless changed)', 'image']]],
+  ['Header', [['show_login_button', 'Show Login button', 'bool'], ['ticker_enabled', 'Breaking news ticker', 'bool'], ['show_weather', 'Show weather', 'bool'], ['weather_city', 'Weather city'], ['epaper_url', 'E-paper URL']]],
+  ['Footer & contact', [['footer_text_kn', 'Footer text (ಕನ್ನಡ)', 'kn'], ['footer_text_en', 'Footer text (English)'], ['contact_email', 'Contact email'], ['contact_phone', 'Contact phone'], ['contact_address', 'Address']]],
+  ['Social media', [['facebook_url', 'Facebook URL'], ['x_url', 'X (Twitter) URL'], ['youtube_url', 'YouTube URL'], ['instagram_url', 'Instagram URL'], ['whatsapp_url', 'WhatsApp channel URL']]],
+  ['Language', [['default_language', 'Default language (kn / en)'], ['enabled_languages', 'Enabled languages', 'readonly']]],
+  ['Analytics & search console', [['google_analytics_id', 'Google Analytics 4 ID (G-XXXXXXX)'], ['search_console_verification', 'Search Console verification token']]],
+  ['Advertising & comments', [['ads_enabled', 'Show advertisements', 'bool'], ['comments_enabled', 'Enable comments', 'bool']]],
+  ['Email (newsletter sender)', [['smtp_host', 'SMTP host'], ['smtp_port', 'SMTP port'], ['smtp_user', 'SMTP user'], ['smtp_from', 'From address']]],
+  ['Maintenance', [['maintenance_mode', 'Maintenance mode — public site shows a notice; admin keeps working', 'bool']]],
+];
+
+export function SiteSettings() {
+  const qc = useQueryClient(); const [f, setF] = useState(null); const [busy, setBusy] = useState(false);
+  const { data } = useQuery({ queryKey: ['admin-settings'], queryFn: () => api.get('/admin/settings').then((r) => r.data.data) });
+  useEffect(() => { if (data) setF(data); }, [data]);
+  if (!f) return <div>Loading…</div>;
+  const set = (k, v) => setF({ ...f, [k]: v });
+  const save = async () => { setBusy(true); try { await api.put('/admin/settings', f); toast('Settings saved'); qc.invalidateQueries({ queryKey: ['admin-settings'] }); qc.invalidateQueries({ queryKey: ['settings'] }); } catch (e) { toastErr(e); } finally { setBusy(false); } };
+  return (<>
+    <div className="d-flex align-items-center mb-3"><h4 className="m-0 me-auto">Website settings</h4><button className="btn btn-danger" disabled={busy} onClick={save}>{busy ? 'Saving…' : 'Save settings'}</button></div>
+    <div className="row g-3">{GROUPS.map(([g, items]) => <div className="col-lg-6" key={g}><div className="panel h-100"><h5>{g}</h5>
+      {items.map(([k, label, type]) => type === 'bool' ? <div key={k} className="form-check form-switch mb-2"><input className="form-check-input" type="checkbox" id={k} checked={f[k] === '1'} onChange={(e) => set(k, e.target.checked ? '1' : '0')} /><label className="form-check-label" htmlFor={k}>{label}</label></div>
+        : type === 'image' ? <ImageField key={k} label={label} value={f[k]} onChange={(v) => set(k, v)} />
+        : <Field key={k} label={label}><input className={`form-control ${type === 'kn' ? 'kn-input' : ''}`} readOnly={type === 'readonly'} value={f[k] ?? ''} onChange={(e) => set(k, e.target.value)} /></Field>)}</div></div>)}</div>
+  </>);
+}
+
+/* ---------------- SEO ---------------- */
+export function SeoSettings() {
+  const qc = useQueryClient(); const [lang, setLang] = useState('kn'); const [f, setF] = useState(null); const [busy, setBusy] = useState(false);
+  const { data } = useQuery({ queryKey: ['seo'], queryFn: () => api.get('/admin/seo').then((r) => r.data.data) });
+  useEffect(() => { if (data) setF(data[lang] || {}); }, [data, lang]);
+  if (!f) return <div>Loading…</div>;
+  const set = (k, v) => setF({ ...f, [k]: v });
+  const save = async () => {
+    setBusy(true);
+    try { const body = Object.fromEntries(['meta_title', 'meta_description', 'meta_keywords', 'canonical_url', 'og_image', 'twitter_handle', 'facebook_app_id', 'robots_txt'].map((k) => [k, f[k] ?? ''])); await api.put(`/admin/seo/${lang}`, body); toast('SEO settings saved'); qc.invalidateQueries({ queryKey: ['seo'] }); } catch (e) { toastErr(e); } finally { setBusy(false); }
+  };
+  return (<>
+    <div className="d-flex align-items-center mb-3 gap-2"><h4 className="m-0 me-auto">SEO management</h4>
+      {['kn', 'en'].map((l) => <button key={l} className={`btn btn-sm ${lang === l ? 'btn-dark' : 'btn-outline-dark'}`} onClick={() => setLang(l)}>{l === 'kn' ? 'ಕನ್ನಡ' : 'English'}</button>)}<button className="btn btn-danger" disabled={busy} onClick={save}>Save</button></div>
+    <div className="row g-3"><div className="col-lg-7"><div className="panel"><h5>Home page meta ({lang})</h5>
+      <Field label="Meta title"><input className="form-control kn-input" value={f.meta_title || ''} onChange={(e) => set('meta_title', e.target.value)} /></Field>
+      <Field label="Meta description" hint="150–160 characters works best"><textarea rows={3} className="form-control kn-input" value={f.meta_description || ''} onChange={(e) => set('meta_description', e.target.value)} /></Field>
+      <Field label="Meta keywords"><input className="form-control kn-input" value={f.meta_keywords || ''} onChange={(e) => set('meta_keywords', e.target.value)} /></Field>
+      <Field label="Canonical URL"><input className="form-control" placeholder="https://www.example.com/kn" value={f.canonical_url || ''} onChange={(e) => set('canonical_url', e.target.value)} /></Field>
+      <ImageField label="Open Graph / social share image" value={f.og_image} onChange={(v) => set('og_image', v)} hint="1200×630 recommended — used by Facebook, WhatsApp and X" />
+      <div className="row"><div className="col-md-6"><Field label="X (Twitter) handle"><input className="form-control" placeholder="@handle" value={f.twitter_handle || ''} onChange={(e) => set('twitter_handle', e.target.value)} /></Field></div><div className="col-md-6"><Field label="Facebook App ID"><input className="form-control" value={f.facebook_app_id || ''} onChange={(e) => set('facebook_app_id', e.target.value)} /></Field></div></div></div></div>
+      <div className="col-lg-5"><div className="panel mb-3"><h5>robots.txt (shared by both languages)</h5><textarea rows={7} className="form-control font-monospace" value={f.robots_txt || ''} onChange={(e) => set('robots_txt', e.target.value)} /><div className="form-text">Sitemap lines are appended automatically. Saved from the Kannada tab’s value.</div></div>
+        <div className="panel"><h5>Generated for search engines</h5><ul className="mb-0 small"><li><a href="/sitemap.xml" target="_blank" rel="noreferrer">/sitemap.xml</a> — all languages with hreflang</li><li><a href="/news-sitemap.xml" target="_blank" rel="noreferrer">/news-sitemap.xml</a> — Google News (last 48 h)</li><li><a href="/robots.txt" target="_blank" rel="noreferrer">/robots.txt</a></li><li><a href="/rss/kn.xml" target="_blank" rel="noreferrer">/rss/kn.xml</a> · <a href="/rss/en.xml" target="_blank" rel="noreferrer">/rss/en.xml</a></li><li>NewsArticle + BreadcrumbList structured data on every article</li></ul></div></div></div>
+  </>);
+}
+
+/* ---------------- ad reports ---------------- */
+export function AdReports() {
+  const [days, setDays] = useState(30);
+  const { data } = useQuery({ queryKey: ['adrep', days], queryFn: () => api.get('/admin/advertisement-reports', { params: { days } }).then((r) => r.data.data) });
+  const max = data ? Math.max(1, ...data.daily.map((d) => Number(d.impressions))) : 1;
+  return (<>
+    <div className="d-flex align-items-center gap-2 mb-3"><h4 className="m-0 me-auto">Advertisement reports</h4>{[7, 30, 90].map((d) => <button key={d} className={`btn btn-sm ${days === d ? 'btn-dark' : 'btn-outline-dark'}`} onClick={() => setDays(d)}>{d} days</button>)}</div>
+    {data && <><div className="panel mb-3"><h5>Daily impressions</h5>{data.daily.length ? <div className="chart">{data.daily.map((d) => <div key={d.day} className="bar" style={{ height: `${(Number(d.impressions) / max) * 100}%` }} title={`${d.day}: ${d.impressions} impressions, ${d.clicks} clicks`}><span>{d.impressions}</span></div>)}</div> : <p className="text-muted m-0">No data in this period.</p>}</div>
+      <div className="panel p-0"><table className="table mb-0"><thead><tr><th>Advertisement</th><th>Position</th><th className="text-end">Impressions</th><th className="text-end">Clicks</th><th className="text-end">CTR</th></tr></thead><tbody>{data.ads.map((a) => <tr key={a.id}><td>{a.title}</td><td>{a.position}</td><td className="text-end">{a.impressions}</td><td className="text-end">{a.clicks}</td><td className="text-end">{a.ctr}%</td></tr>)}</tbody></table></div></>}
+  </>);
+}

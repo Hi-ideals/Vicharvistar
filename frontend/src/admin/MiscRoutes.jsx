@@ -1,0 +1,4 @@
+import { AdReports, AuditLogs, Comments, Profile, SeoSettings, SiteSettings, Subscribers } from './Misc';
+
+const map = { adreports: AdReports, comments: Comments, subscribers: Subscribers, audit: AuditLogs, profile: Profile, settings: SiteSettings, seo: SeoSettings };
+export default function MiscRoutes({ name }) { const C = map[name]; return <C />; }
