@@ -1,0 +1,43 @@
+/* Admin sign-in page */
+body.admin .lg-wrap { position: relative; min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px; overflow: hidden; background: radial-gradient(1200px 700px at 15% 10%, #4a0d1d 0%, transparent 60%), radial-gradient(900px 600px at 90% 95%, #1b2a55 0%, transparent 55%), linear-gradient(135deg, #12151c, #2a0a14); font-family: Inter, system-ui, sans-serif; }
+.lg-orb { position: absolute; border-radius: 50%; filter: blur(60px); opacity: .55; pointer-events: none; animation: lgFloat 14s ease-in-out infinite; }
+.lg-orb1 { width: 380px; height: 380px; background: #c8102e; top: -110px; left: -90px; }
+.lg-orb2 { width: 320px; height: 320px; background: #2f5bd8; bottom: -120px; right: -60px; animation-delay: -5s; }
+.lg-orb3 { width: 200px; height: 200px; background: #f2a31b; top: 55%; left: 38%; opacity: .25; animation-delay: -9s; }
+@keyframes lgFloat { 0%, 100% { transform: translate(0, 0); } 50% { transform: translate(26px, -22px); } }
+.lg-shell { position: relative; z-index: 1; display: grid; grid-template-columns: 1.05fr 1fr; width: min(980px, 100%); border-radius: 28px; overflow: hidden; background: #fff; box-shadow: 0 40px 90px rgba(0, 0, 0, .55), 0 0 0 1px rgba(255, 255, 255, .08); animation: lgIn .6s cubic-bezier(.2, .8, .2, 1); }
+@keyframes lgIn { from { opacity: 0; transform: translateY(22px) scale(.98); } to { opacity: 1; transform: none; } }
+.lg-brand { position: relative; padding: 48px 40px; color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; background: linear-gradient(155deg, #d3112f 0%, #8f0b22 55%, #4a0713 100%); overflow: hidden; }
+.lg-brand::before, .lg-brand::after { content: ''; position: absolute; border-radius: 50%; background: rgba(255, 255, 255, .08); }
+.lg-brand::before { width: 340px; height: 340px; top: -120px; right: -120px; } .lg-brand::after { width: 260px; height: 260px; bottom: -100px; left: -90px; }
+.lg-brand > * { position: relative; z-index: 1; }
+.lg-logo-ring { width: 128px; height: 128px; border-radius: 50%; background: #fff; display: flex; align-items: center; justify-content: center; padding: 16px; margin-bottom: 22px; box-shadow: 0 14px 30px rgba(0, 0, 0, .35), 0 0 0 8px rgba(255, 255, 255, .18); }
+.lg-logo-ring img { max-width: 100%; max-height: 100%; object-fit: contain; display: block; }
+.lg-logo-fallback { font-size: 54px; font-weight: 800; color: #c8102e; }
+.lg-brand h1 { margin: 0 0 4px; font-size: clamp(1.6rem, 3vw, 2.1rem); font-weight: 800; line-height: 1.2; text-shadow: 0 2px 10px rgba(0, 0, 0, .3); }
+.lg-sub { margin: 0; opacity: .9; font-weight: 600; letter-spacing: .02em; } .lg-tag { margin: 10px 0 0; opacity: .85; font-size: .95rem; }
+.lg-points { list-style: none; margin: 26px 0 0; padding: 0; text-align: left; display: grid; gap: 9px; font-size: .93rem; }
+.lg-points li { display: flex; align-items: center; gap: 10px; opacity: .92; } .lg-points li::before { content: '✓'; flex: none; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; background: rgba(255, 255, 255, .22); }
+.lg-form { min-width: 0; padding: 48px 44px; display: flex; flex-direction: column; justify-content: center; background: #fff; }
+.lg-form h2 { margin: 0; font-size: 1.8rem; font-weight: 800; color: #151923; } .lg-hint { margin: 4px 0 24px; color: #6b7285; }
+.lg-form label { font-weight: 600; font-size: .9rem; color: #2a3042; margin-bottom: 6px; }
+.lg-field { display: flex; align-items: center; gap: 10px; padding: 0 12px; margin-bottom: 16px; height: 50px; border-radius: 14px; border: 1.5px solid #dfe3ee; background: #f8f9fd; color: #8a91a6; transition: border-color .15s, box-shadow .15s, background .15s; }
+.lg-field:focus-within { border-color: #c8102e; background: #fff; color: #c8102e; box-shadow: 0 0 0 4px rgba(200, 16, 46, .12); }
+.lg-field input { flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: transparent; font-size: 1rem; color: #151923; }
+.lg-field input::placeholder { color: #a6adc0; }
+.lg-eye { border: 0; background: transparent; color: #8a91a6; padding: 6px; border-radius: 8px; cursor: pointer; display: grid; place-items: center; } .lg-eye:hover { color: #c8102e; background: rgba(200, 16, 46, .08); }
+.lg-caps { margin: -6px 0 12px; font-size: .82rem; color: #a35d00; }
+.lg-err { margin: 0 0 14px; padding: 10px 12px; border-radius: 12px; background: #fdecee; color: #a30f25; font-size: .9rem; border: 1px solid #f6c3ca; }
+.lg-btn { height: 52px; border: 0; border-radius: 14px; font-size: 1.05rem; font-weight: 700; color: #fff; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 10px; background: linear-gradient(180deg, #e2173a, #b30c27); box-shadow: 0 12px 24px rgba(200, 16, 46, .35), inset 0 1px 0 rgba(255, 255, 255, .35); transition: transform .15s, box-shadow .15s, filter .15s; }
+.lg-btn:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 16px 28px rgba(200, 16, 46, .42), inset 0 1px 0 rgba(255, 255, 255, .35); } .lg-btn:active:not(:disabled) { transform: translateY(0); } .lg-btn:disabled { filter: saturate(.7) brightness(.95); cursor: wait; }
+.lg-spin { width: 18px; height: 18px; border-radius: 50%; border: 2.5px solid rgba(255, 255, 255, .4); border-top-color: #fff; animation: lgSpin .7s linear infinite; } @keyframes lgSpin { to { transform: rotate(360deg); } }
+.lg-back { margin-top: 18px; text-align: center; color: #6b7285; text-decoration: none; font-size: .9rem; } .lg-back:hover { color: #c8102e; }
+.lg-mobile-logo { display: none; }
+@media (max-width: 820px) {
+  .lg-shell { grid-template-columns: minmax(0, 1fr); max-width: 460px; }
+  .lg-brand { padding: 26px 24px; flex-direction: row; gap: 16px; text-align: left; justify-content: flex-start; }
+  .lg-logo-ring { width: 72px; height: 72px; padding: 9px; margin: 0; box-shadow: 0 8px 18px rgba(0, 0, 0, .3), 0 0 0 5px rgba(255, 255, 255, .18); flex: none; }
+  .lg-brand h1 { font-size: 1.3rem; } .lg-tag, .lg-points, .lg-sub { display: none; }
+  .lg-form { padding: 28px 24px 30px; } .lg-form h2 { font-size: 1.5rem; }
+}
+@media (prefers-reduced-motion: reduce) { .lg-orb, .lg-shell, .lg-spin { animation: none; } }
