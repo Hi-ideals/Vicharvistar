@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import api, { errMsg } from '../services/api';
+import api, { errMsg, mediaUrl } from '../services/api';
 import { useAuth } from '../store/AuthContext';
 import { Field, ImageField, Pager, StatusBadge, dt, toast, toastErr } from './ui';
 
 /* ---------------- comments ---------------- */
 export function Comments() {
-  const qc = useQueryClient(); const [status, setStatus] = useState('pending'); const [page, setPage] = useState(1); const { can } = useAuth();
-  const { data } = useQuery({ queryKey: ['comments-admin', status, page], queryFn: () => api.get('/admin/comments', { params: { status, page } }).then((r) => r.data), placeholderData: (p) => p });
+  const qc = useQueryClient(); const [status, setStatus] = useState('pending'); const [page, setPage] = useState(1); const [limit, setLimit] = useState(20); const { can } = useAuth();
+  const { data } = useQuery({ queryKey: ['comments-admin', status, page, limit], queryFn: () => api.get('/admin/comments', { params: { status, page, limit } }).then((r) => r.data), placeholderData: (p) => p });
   const refresh = () => { qc.invalidateQueries({ queryKey: ['comments-admin'] }); qc.invalidateQueries({ queryKey: ['dash'] }); };
   const mod = useMutation({ mutationFn: ({ id, status }) => api.patch(`/admin/comments/${id}`, { status }), onSuccess: refresh, onError: toastErr });
   const del = useMutation({ mutationFn: (id) => api.delete(`/admin/comments/${id}`), onSuccess: () => { toast('Deleted'); refresh(); }, onError: toastErr });
@@ -16,34 +16,51 @@ export function Comments() {
     <div className="panel p-0"><table className="table mb-0"><tbody>{(data ? data.data : []).map((c) => <tr key={c.id}><td><b>{c.author_name}</b> <span className="text-muted small">{c.author_email}</span><div>{c.body}</div><div className="small text-muted">on <a href={`/kn/news/${c.news_slug}`} target="_blank" rel="noopener noreferrer">{c.news_title}</a> · {dt(c.created_at)}</div></td>
       <td className="text-end text-nowrap">{status !== 'approved' && <button className="btn btn-sm btn-success me-1" onClick={() => mod.mutate({ id: c.id, status: 'approved' })}>Approve</button>}{status !== 'rejected' && <button className="btn btn-sm btn-outline-secondary me-1" onClick={() => mod.mutate({ id: c.id, status: 'rejected' })}>Reject</button>}{can('delete') && <button className="btn btn-sm btn-outline-danger" onClick={() => del.mutate(c.id)}>Delete</button>}</td></tr>)}
       {data && !data.data.length && <tr><td className="text-center text-muted py-4">No {status} comments.</td></tr>}</tbody></table></div>
-    <Pager meta={data && data.meta} onChange={setPage} />
+    <Pager meta={data && data.meta} onChange={setPage} onLimit={(n) => { setLimit(n); setPage(1); }} />
   </>);
 }
 
 /* ---------------- subscribers ---------------- */
 export function Subscribers() {
-  const qc = useQueryClient(); const [page, setPage] = useState(1);
-  const { data } = useQuery({ queryKey: ['subs', page], queryFn: () => api.get('/admin/subscribers', { params: { page } }).then((r) => r.data), placeholderData: (p) => p });
+  const qc = useQueryClient(); const [page, setPage] = useState(1); const [limit, setLimit] = useState(20);
+  const { data } = useQuery({ queryKey: ['subs', page, limit], queryFn: () => api.get('/admin/subscribers', { params: { page, limit } }).then((r) => r.data), placeholderData: (p) => p });
   const del = useMutation({ mutationFn: (id) => api.delete(`/admin/subscribers/${id}`), onSuccess: () => { qc.invalidateQueries({ queryKey: ['subs'] }); toast('Removed'); }, onError: toastErr });
   const csv = () => { const rows = (data ? data.data : []).map((s) => `${s.email},${s.lang},${s.created_at}`); const b = new Blob([`email,language,subscribed_at\n${rows.join('\n')}`], { type: 'text/csv' }); const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'subscribers.csv'; a.click(); URL.revokeObjectURL(a.href); };
   return (<>
     <div className="d-flex align-items-center mb-3"><h4 className="m-0 me-auto">Newsletter subscribers</h4><button className="btn btn-outline-dark" onClick={csv}>Export this page (CSV)</button></div>
     <div className="panel p-0"><table className="table mb-0"><thead><tr><th>Email</th><th>Language</th><th>Active</th><th>Subscribed</th><th /></tr></thead><tbody>{(data ? data.data : []).map((s) => <tr key={s.id}><td>{s.email}</td><td>{s.lang}</td><td>{s.is_active ? '✔' : '—'}</td><td>{dt(s.created_at)}</td><td className="text-end"><button className="btn btn-sm btn-outline-danger" onClick={() => del.mutate(s.id)}>Remove</button></td></tr>)}</tbody></table></div>
-    <Pager meta={data && data.meta} onChange={setPage} />
+    <Pager meta={data && data.meta} onChange={setPage} onLimit={(n) => { setLimit(n); setPage(1); }} />
   </>);
 }
 
 /* ---------------- audit logs ---------------- */
+const fmtIp = (ip) => {
+  if (!ip) return { text: '—', note: '' };
+  const v4 = ip.match(/^::ffff:(\d+\.\d+\.\d+\.\d+)$/i); if (v4) ip = v4[1];
+  if (ip === '::1' || ip === '127.0.0.1') return { text: '127.0.0.1', note: 'this computer' };
+  return { text: ip, note: '' };
+};
+function IpCell({ ip }) { const f = fmtIp(ip); return <><span style={{ fontFamily: 'ui-monospace, Consolas, monospace' }}>{f.text}</span>{f.note && <div className="text-muted" style={{ fontSize: '.7rem' }}>{f.note}</div>}</>; }
+// Long JSON details are summarised; click to expand.
+function AuditDetails({ raw }) {
+  if (!raw) return <span>—</span>;
+  let o = null; try { o = JSON.parse(raw); } catch { /* plain text */ }
+  const keys = o && Array.isArray(o.keys) ? o.keys : null;
+  const summary = keys ? `Updated ${keys.length} setting${keys.length === 1 ? '' : 's'}` : (raw.length > 90 ? `${raw.slice(0, 90)}…` : raw);
+  if (!keys && raw.length <= 90) return <span style={{ wordBreak: 'break-word' }}>{raw}</span>;
+  return <details><summary style={{ cursor: 'pointer' }}>{summary}</summary><div style={{ wordBreak: 'break-word', marginTop: 4 }}>{keys ? keys.join(', ') : raw}</div></details>;
+}
+
 export function AuditLogs() {
-  const [page, setPage] = useState(1); const [entity, setEntity] = useState(''); const [action, setAction] = useState('');
-  const { data } = useQuery({ queryKey: ['audit', page, entity, action], queryFn: () => api.get('/admin/audit-logs', { params: { page, limit: 50, entity: entity || undefined, action: action || undefined } }).then((r) => r.data), placeholderData: (p) => p });
+  const [page, setPage] = useState(1); const [limit, setLimit] = useState(50); const [entity, setEntity] = useState(''); const [action, setAction] = useState('');
+  const { data } = useQuery({ queryKey: ['audit', page, limit, entity, action], queryFn: () => api.get('/admin/audit-logs', { params: { page, limit, entity: entity || undefined, action: action || undefined } }).then((r) => r.data), placeholderData: (p) => p });
   return (<>
     <div className="d-flex gap-2 align-items-center mb-3"><h4 className="m-0 me-auto">Audit logs</h4>
       <select className="form-select" style={{ maxWidth: 170 }} value={entity} onChange={(e) => { setEntity(e.target.value); setPage(1); }}><option value="">All entities</option>{['news', 'user', 'category', 'district', 'media', 'advertisement', 'settings', 'page', 'reporter', 'comment', 'gallery', 'video'].map((e) => <option key={e}>{e}</option>)}</select>
       <select className="form-select" style={{ maxWidth: 150 }} value={action} onChange={(e) => { setAction(e.target.value); setPage(1); }}><option value="">All actions</option>{['create', 'update', 'delete', 'status', 'login', 'login_failed', 'logout', 'upload', 'duplicate', 'moderate'].map((e) => <option key={e}>{e}</option>)}</select></div>
-    <div className="panel p-0"><div className="table-responsive"><table className="table table-sm table-hover mb-0"><thead><tr><th>When</th><th>User</th><th>Action</th><th>Entity</th><th>Details</th><th>IP</th></tr></thead>
-      <tbody>{(data ? data.data : []).map((l) => <tr key={l.id}><td className="text-nowrap">{dt(l.created_at)}</td><td>{l.user_name || <span className="text-muted">—</span>}<div className="small text-muted">{l.user_email}</div></td><td><span className="badge bg-dark">{l.action}</span></td><td>{l.entity} {l.entity_id && `#${l.entity_id}`}</td><td className="small text-muted" style={{ maxWidth: 360, wordBreak: 'break-all' }}>{l.details}</td><td className="small">{l.ip}</td></tr>)}</tbody></table></div></div>
-    <Pager meta={data && data.meta} onChange={setPage} />
+    <div className="panel p-0"><div className="table-responsive"><table className="table table-sm table-hover mb-0"><thead><tr><th>When</th><th>User</th><th>Action</th><th>Entity</th><th>IP address</th><th>Details</th></tr></thead>
+      <tbody>{(data ? data.data : []).map((l) => <tr key={l.id}><td className="text-nowrap">{dt(l.created_at)}</td><td>{l.user_name || <span className="text-muted">—</span>}<div className="small text-muted">{l.user_email}</div></td><td><span className="badge bg-dark">{l.action}</span></td><td>{l.entity} {l.entity_id && `#${l.entity_id}`}</td><td className="small text-nowrap"><IpCell ip={l.ip} /></td><td className="small text-muted" style={{ maxWidth: 360 }}><AuditDetails raw={l.details} /></td></tr>)}</tbody></table></div></div>
+    <Pager meta={data && data.meta} onChange={setPage} onLimit={(n) => { setLimit(n); setPage(1); }} />
   </>);
 }
 
@@ -65,7 +82,7 @@ export function Profile() {
 
 /* ---------------- website settings ---------------- */
 const GROUPS = [
-  ['Identity', [['site_name_kn', 'Site name (ಕನ್ನಡ)', 'kn'], ['site_name_en', 'Site name (English)'], ['tagline_kn', 'Tagline (ಕನ್ನಡ)', 'kn'], ['tagline_en', 'Tagline (English)'], ['logo', 'Logo', 'image'], ['favicon', 'Favicon (served by the site as /favicon.svg unless changed)', 'image']]],
+  ['Identity', [['site_name_kn', 'Site name (ಕನ್ನಡ)', 'kn'], ['site_name_en', 'Site name (English)'], ['tagline_kn', 'Tagline (ಕನ್ನಡ)', 'kn'], ['tagline_en', 'Tagline (English)'], ['logo', 'Logo', 'image'], ['show_logo_image', 'Show image logo in the header', 'bool'], ['logo_height', 'Logo height (px, 20–300)', 'number'], ['logo_width', 'Logo width (px, 20–800) — leave empty for automatic', 'number'], ['show_logo_text', 'Show text logo (site name + tagline) in the header', 'bool'], ['favicon', 'Favicon (served by the site as /favicon.svg unless changed)', 'image']]],
   ['Header', [['show_login_button', 'Show Login button', 'bool'], ['ticker_enabled', 'Breaking news ticker', 'bool'], ['show_weather', 'Show weather', 'bool'], ['weather_city', 'Weather city'], ['epaper_url', 'E-paper URL']]],
   ['Footer & contact', [['footer_text_kn', 'Footer text (ಕನ್ನಡ)', 'kn'], ['footer_text_en', 'Footer text (English)'], ['contact_email', 'Contact email'], ['contact_phone', 'Contact phone'], ['contact_address', 'Address']]],
   ['Social media', [['facebook_url', 'Facebook URL'], ['x_url', 'X (Twitter) URL'], ['youtube_url', 'YouTube URL'], ['instagram_url', 'Instagram URL'], ['whatsapp_url', 'WhatsApp channel URL']]],
@@ -79,15 +96,22 @@ const GROUPS = [
 export function SiteSettings() {
   const qc = useQueryClient(); const [f, setF] = useState(null); const [busy, setBusy] = useState(false);
   const { data } = useQuery({ queryKey: ['admin-settings'], queryFn: () => api.get('/admin/settings').then((r) => r.data.data) });
-  useEffect(() => { if (data) setF(data); }, [data]);
+  useEffect(() => { if (data) setF({ show_logo_image: '1', show_logo_text: '1', logo_height: '56', logo_width: '', ...data }); }, [data]);
   if (!f) return <div>Loading…</div>;
   const set = (k, v) => setF({ ...f, [k]: v });
-  const save = async () => { setBusy(true); try { await api.put('/admin/settings', f); toast('Settings saved'); qc.invalidateQueries({ queryKey: ['admin-settings'] }); qc.invalidateQueries({ queryKey: ['settings'] }); } catch (e) { toastErr(e); } finally { setBusy(false); } };
+  const save = async () => {
+    if (f.show_logo_image === '0' && f.show_logo_text === '0') { toast('Turn on at least one logo: image or text', 'err'); return; }
+    if (f.show_logo_image !== '0' && !f.logo && f.show_logo_text === '0') { toast('No logo image is set — upload one or turn on the text logo', 'err'); return; }
+    setBusy(true); try { await api.put('/admin/settings', f); toast('Settings saved'); qc.invalidateQueries({ queryKey: ['admin-settings'] }); qc.invalidateQueries({ queryKey: ['settings'] }); } catch (e) { toastErr(e); } finally { setBusy(false); } };
   return (<>
     <div className="d-flex align-items-center mb-3"><h4 className="m-0 me-auto">Website settings</h4><button className="btn btn-danger" disabled={busy} onClick={save}>{busy ? 'Saving…' : 'Save settings'}</button></div>
+    {f.logo && <div className="panel mb-3"><div className="small text-muted mb-2">Logo preview (as shown in the website header)</div>
+      <div style={{ background: '#fff', border: '1px solid #e3e6ec', borderRadius: 8, padding: 12, overflow: 'auto' }}><img src={mediaUrl(f.logo)} alt="" style={{ height: `${Math.min(300, Math.max(20, Number(f.logo_height) || 56))}px`, width: f.logo_width ? `${Math.min(800, Number(f.logo_width))}px` : 'auto', objectFit: 'contain', display: 'block' }} /></div></div>}
     <div className="row g-3">{GROUPS.map(([g, items]) => <div className="col-lg-6" key={g}><div className="panel h-100"><h5>{g}</h5>
       {items.map(([k, label, type]) => type === 'bool' ? <div key={k} className="form-check form-switch mb-2"><input className="form-check-input" type="checkbox" id={k} checked={f[k] === '1'} onChange={(e) => set(k, e.target.checked ? '1' : '0')} /><label className="form-check-label" htmlFor={k}>{label}</label></div>
         : type === 'image' ? <ImageField key={k} label={label} value={f[k]} onChange={(v) => set(k, v)} />
+        : type === 'number' ? <Field key={k} label={label}><div className="d-flex gap-2 align-items-center"><input className="form-control" type="number" inputMode="numeric" min={20} max={k === 'logo_width' ? 800 : 300} placeholder={k === 'logo_width' ? 'auto' : ''} style={{ maxWidth: 140 }} value={f[k] ?? ''} onChange={(e) => set(k, e.target.value)} /><span className="text-muted small">px</span>
+          {k === 'logo_height' && <button type="button" className="btn btn-sm btn-outline-secondary" onClick={() => setF({ ...f, logo_height: '56', logo_width: '' })}>Reset size</button>}</div></Field>
         : <Field key={k} label={label}><input className={`form-control ${type === 'kn' ? 'kn-input' : ''}`} readOnly={type === 'readonly'} value={f[k] ?? ''} onChange={(e) => set(k, e.target.value)} /></Field>)}</div></div>)}</div>
   </>);
 }

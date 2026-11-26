@@ -36,3 +36,42 @@ export function useDebounced(value, ms = 250) {
   useEffect(() => { const id = setTimeout(() => setV(value), ms); return () => clearTimeout(id); }, [value, ms]);
   return v;
 }
+
+// The lead story card leans toward the pointer and catches a highlight. Mouse only; off for touch and reduced-motion.
+export function useTilt() {
+  useEffect(() => {
+    if (!window.matchMedia || !window.matchMedia('(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)').matches) return undefined;
+    let el = null; let frame = 0;
+    const reset = () => { if (!el) return; el.classList.remove('is-tilting'); el.style.removeProperty('--rx'); el.style.removeProperty('--ry'); el = null; };
+    const move = (e) => {
+      const card = e.target.closest && e.target.closest('.card.big');
+      if (!card) { reset(); return; }
+      if (el && el !== card) reset();
+      el = card; cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        const r = card.getBoundingClientRect(); const x = (e.clientX - r.left) / r.width; const y = (e.clientY - r.top) / r.height;
+        card.classList.add('is-tilting');
+        card.style.setProperty('--ry', `${((x - 0.5) * 7).toFixed(2)}deg`); card.style.setProperty('--rx', `${((0.5 - y) * 5).toFixed(2)}deg`);
+        card.style.setProperty('--gx', `${(x * 100).toFixed(0)}%`); card.style.setProperty('--gy', `${(y * 100).toFixed(0)}%`);
+      });
+    };
+    document.addEventListener('pointermove', move, { passive: true }); document.addEventListener('pointerleave', reset);
+    return () => { document.removeEventListener('pointermove', move); document.removeEventListener('pointerleave', reset); cancelAnimationFrame(frame); };
+  }, []);
+}
+
+// Applies the favicon chosen in Website settings (otherwise the bundled /favicon.svg stays).
+export function useFavicon() {
+  const { data: s } = useSettings();
+  const fav = s && s.favicon;
+  useEffect(() => {
+    if (!fav) return;
+    const href = mediaUrl(fav);
+    let link = document.querySelector('link[rel="icon"]');
+    if (!link) { link = document.createElement('link'); link.rel = 'icon'; document.head.appendChild(link); }
+    const ext = (fav.split('?')[0].split('.').pop() || '').toLowerCase();
+    const types = { png: 'image/png', webp: 'image/webp', ico: 'image/x-icon', svg: 'image/svg+xml', jpg: 'image/jpeg', jpeg: 'image/jpeg' };
+    if (types[ext]) link.type = types[ext]; else link.removeAttribute('type');
+    link.href = href;
+  }, [fav]);
+}

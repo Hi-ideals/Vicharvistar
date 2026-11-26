@@ -9,10 +9,10 @@ const STATUS = ['', 'draft', 'pending', 'published', 'scheduled', 'archived'];
 
 export default function NewsList() {
   const { can } = useAuth(); const qc = useQueryClient(); const [sp, setSp] = useSearchParams();
-  const [q, setQ] = useState(''); const [page, setPage] = useState(1); const [del, setDel] = useState(null);
+  const [q, setQ] = useState(''); const [page, setPage] = useState(1); const [limit, setLimit] = useState(20); const [del, setDel] = useState(null);
   const status = sp.get('status') || ''; const category_id = sp.get('category_id') || ''; const district_id = sp.get('district_id') || ''; const sort = sp.get('sort') || 'newest';
   const flag = sp.get('flag') || '';
-  const params = { page, limit: 20, q: q || undefined, status: status || undefined, category_id: category_id || undefined, district_id: district_id || undefined, sort, ...(flag ? { [flag]: 1 } : {}) };
+  const params = { page, limit, q: q || undefined, status: status || undefined, category_id: category_id || undefined, district_id: district_id || undefined, sort, ...(flag ? { [flag]: 1 } : {}) };
   const { data, isLoading } = useQuery({ queryKey: ['admin-news', params], queryFn: () => api.get('/admin/news', { params }).then((r) => r.data), placeholderData: (p) => p });
   const cats = useQuery({ queryKey: ['opts', 'categories'], queryFn: () => api.get('/admin/categories', { params: { limit: 200 } }).then((r) => r.data.data), staleTime: 60000 });
   const dists = useQuery({ queryKey: ['opts', 'districts'], queryFn: () => api.get('/admin/districts', { params: { limit: 200 } }).then((r) => r.data.data), staleTime: 60000 });
@@ -57,7 +57,7 @@ export default function NewsList() {
           {data && !data.data.length && <tr><td colSpan={8} className="text-center text-muted py-4">No articles match.</td></tr>}
           {isLoading && <tr><td colSpan={8} className="text-center py-4">Loading…</td></tr>}
         </tbody></table></div></div>
-      <Pager meta={data && data.meta} onChange={setPage} />
+      <Pager meta={data && data.meta} onChange={setPage} onLimit={(n) => { setLimit(n); setPage(1); }} />
       {del && <Confirm text={`Delete “${del.title_kn || del.title_en}”?`} onNo={() => setDel(null)} onYes={() => remove.mutate(del.id)} />}
     </>
   );

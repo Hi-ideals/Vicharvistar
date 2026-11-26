@@ -12,14 +12,15 @@
     "setup": "node migrations/run.js && node seeders/run.js",
     "test": "node tests/smoke.test.js",
     "seed:demo": "node seeders/demo.js",
-    "backup": "bash scripts/backup.sh",
-    "restore": "bash scripts/restore.sh"
+    "backup": "node scripts/backup.js",
+    "restore": "node scripts/restore.js"
   },
   "engines": {
     "node": ">=18"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1161.0",
+    "archiver": "^7.0.1",
     "bcrypt": "^6.0.0",
     "compression": "^1.8.2",
     "cors": "^2.8.6",

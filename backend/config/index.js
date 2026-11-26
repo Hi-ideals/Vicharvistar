@@ -17,7 +17,7 @@ const num = (v, d) => (v === undefined || v === '' ? d : Number(v));
 module.exports = {
   env: process.env.NODE_ENV || 'development',
   isProd: process.env.NODE_ENV === 'production',
-  port: num(process.env.PORT, 5000),
+  port: num(process.env.APP_PORT || process.env.PORT, 5000),
   siteUrl: (process.env.SITE_URL || 'http://localhost:5173').replace(/\/$/, ''),
   apiUrl: (process.env.API_URL || 'http://localhost:5000').replace(/\/$/, ''),
   db: {

@@ -33,6 +33,8 @@ const D = require('./data');
       }
     }
 
+    if (await require('./navTree')(pool)) console.log('Menu: added Districts and Categories dropdowns.');
+
     i = 0;
     for (const [slug, kn, en] of D.PAGES) {
       await pool.query('INSERT IGNORE INTO pages (slug, sort_order) VALUES (?, ?)', [slug, ++i]);

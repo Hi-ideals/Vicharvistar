@@ -35,12 +35,35 @@ export function Confirm({ text, onYes, onNo, danger = true }) {
 
 export const StatusBadge = ({ s }) => <span className={`st ${s}`}>{s}</span>;
 
-export function Pager({ meta, onChange }) {
-  if (!meta || meta.pages <= 1) return <div className="small text-muted mt-2">{meta ? `${meta.total} total` : ''}</div>;
+const SIZES = [10, 25, 50, 100];
+const pageList = (cur, last) => {
+  const set = new Set([1, last, cur, cur - 1, cur + 1, cur - 2, cur + 2].filter((n) => n >= 1 && n <= last));
+  const arr = [...set].sort((x, y) => x - y); const out = [];
+  arr.forEach((n, i) => { if (i && n - arr[i - 1] > 1) out.push(`gap${n}`); out.push(n); });
+  return out;
+};
+/** Table footer: "Showing a–b of N", rows-per-page, first/prev/numbers/next/last. */
+export function Pager({ meta, onChange, onLimit, sizes = SIZES }) {
+  if (!meta) return null;
+  const { page, pages, total } = meta; const limit = meta.limit || 25;
+  const from = total ? (page - 1) * limit + 1 : 0; const to = Math.min(total, page * limit);
   return (
-    <div className="d-flex justify-content-between align-items-center mt-3">
-      <span className="small text-muted">{meta.total} total · page {meta.page}/{meta.pages}</span>
-      <div className="btn-group btn-group-sm"><button className="btn btn-outline-secondary" disabled={meta.page <= 1} onClick={() => onChange(meta.page - 1)}>‹ Prev</button><button className="btn btn-outline-secondary" disabled={meta.page >= meta.pages} onClick={() => onChange(meta.page + 1)}>Next ›</button></div>
+    <div className="adm-pager d-flex justify-content-between align-items-center flex-wrap gap-2 mt-3">
+      <div className="d-flex align-items-center gap-2 small text-muted">
+        <span>{total ? `Showing ${from}–${to} of ${total.toLocaleString('en-IN')}` : '0 total'}</span>
+        {onLimit && <label className="d-flex align-items-center gap-1 ms-2">Rows<select className="form-select form-select-sm" style={{ width: 'auto' }} value={limit} onChange={(e) => onLimit(Number(e.target.value))}>{[...new Set([...sizes, limit])].sort((x, y) => x - y).map((n) => <option key={n} value={n}>{n}</option>)}</select></label>}
+      </div>
+      {pages > 1 && (
+        <nav aria-label="Pagination"><ul className="pagination pagination-sm mb-0">
+          <li className={`page-item ${page <= 1 ? 'disabled' : ''}`}><button className="page-link" onClick={() => onChange(1)} aria-label="First page">«</button></li>
+          <li className={`page-item ${page <= 1 ? 'disabled' : ''}`}><button className="page-link" onClick={() => onChange(page - 1)}>‹ Prev</button></li>
+          {pageList(page, pages).map((n) => (typeof n === 'string'
+            ? <li key={n} className="page-item disabled"><span className="page-link">…</span></li>
+            : <li key={n} className={`page-item ${n === page ? 'active' : ''}`}><button className="page-link" aria-current={n === page ? 'page' : undefined} onClick={() => onChange(n)}>{n}</button></li>))}
+          <li className={`page-item ${page >= pages ? 'disabled' : ''}`}><button className="page-link" onClick={() => onChange(page + 1)}>Next ›</button></li>
+          <li className={`page-item ${page >= pages ? 'disabled' : ''}`}><button className="page-link" onClick={() => onChange(pages)} aria-label="Last page">»</button></li>
+        </ul></nav>
+      )}
     </div>
   );
 }

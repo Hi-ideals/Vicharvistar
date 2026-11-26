@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import { mediaUrl } from '../services/api';
-import { pick, timeAgo } from '../utils/i18n';
+import { pick, timeAgo, fmtDate, t } from '../utils/i18n';
 
 export const thumbOf = (u) => (u && /^\/uploads\/.+\.webp$/.test(u) && !u.endsWith('-thumb.webp') ? u.replace(/\.webp$/, '-thumb.webp') : u);
 
@@ -17,6 +17,19 @@ export function Thumb({ src, alt = '', title = '', thumb = true, eager = false, 
   );
 }
 
+// "4 Nov 2026 · By Name · 💬 3" — shown straight after the headline
+export function ByLine({ item, lang }) {
+  const by = pick({ n_kn: item.reporter_name_kn, n_en: item.reporter_name_en }, 'n', lang);
+  const n = Number(item.comment_count || 0);
+  return (
+    <div className="byline">
+      <span className="bl-date">{fmtDate(item.published_at, lang)}</span>
+      {by && <span className="bl-by">{t(lang, 'by')} <b>{by}</b></span>}
+      <span className="bl-cm" title={`${n} ${t(lang, 'comments_n')}`}>💬 {n}</span>
+    </div>
+  );
+}
+
 export const href = (lang, slug) => `/${lang}/news/${slug}`;
 
 export function NewsCard({ item, lang, big = false, showSummary = true, showCat = true }) {
@@ -29,8 +42,9 @@ export function NewsCard({ item, lang, big = false, showSummary = true, showCat 
         </Thumb>
         <h3 className="headline">{item.title}</h3>
       </Link>
+      <ByLine item={item} lang={lang} />
       {showSummary && item.summary && <p className="sum">{item.summary}</p>}
-      <div className="meta"><span>{timeAgo(item.published_at, lang)}</span>{(item.district_name_kn || item.district_name_en) && <span>• {pick({ d_kn: item.district_name_kn, d_en: item.district_name_en }, 'd', lang)}</span>}</div>
+      <div className="meta">{(item.district_name_kn || item.district_name_en) && <span>📍 {pick({ d_kn: item.district_name_kn, d_en: item.district_name_en }, 'd', lang)}</span>}</div>
     </article>
   );
 }

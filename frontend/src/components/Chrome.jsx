@@ -3,6 +3,7 @@ import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import api, { mediaUrl } from '../services/api';
 import { useDebounced, useLang, useSettings, useTheme } from '../hooks';
+import SocialIcon from './SocialIcon';
 import { t } from '../utils/i18n';
 
 const navHref = (n, lang) => {
@@ -12,6 +13,47 @@ const navHref = (n, lang) => {
     case 'page': return `/${lang}/page/${n.target_slug}`; default: return n.custom_url || '#';
   }
 };
+
+const isExt = (h) => /^https?:/.test(h);
+const NavLeaf = ({ n, lang, onClick }) => {
+  const h = navHref(n, lang); const label = lang === 'kn' ? n.label_kn : n.label_en;
+  return isExt(h) ? <a href={h} target="_blank" rel="noopener noreferrer" onClick={onClick}>{label}</a> : <NavLink to={h} end={n.link_type === 'home'} onClick={onClick}>{label}</NavLink>;
+};
+
+// A main-menu entry with a dropdown. Opens on hover (mouse devices) or tap/Enter; closes on Escape, outside click, scroll or navigation.
+function NavGroup({ n, lang }) {
+  const loc = useLocation(); const [open, setOpen] = useState(false); const [pos, setPos] = useState({ top: 0, left: 0 });
+  const wrap = useRef(null); const btn = useRef(null);
+  const label = lang === 'kn' ? n.label_kn : n.label_en; const own = navHref(n, lang); const hasOwn = own !== '#' && !!(n.link_type !== 'custom' || n.custom_url);
+  const childActive = n.children.some((c) => navHref(c, lang) === loc.pathname);
+  const show = () => {
+    const r = btn.current.getBoundingClientRect(); const w = Math.min(n.children.length > 10 ? 560 : 240, window.innerWidth - 16);
+    setPos({ top: r.bottom, left: Math.max(8, Math.min(r.left, window.innerWidth - w - 8)), width: w }); setOpen(true);
+  };
+  useEffect(() => { setOpen(false); }, [loc.pathname]);
+  useEffect(() => {
+    if (!open) return undefined;
+    const out = (e) => { if (wrap.current && !wrap.current.contains(e.target)) setOpen(false); };
+    const esc = (e) => { if (e.key === 'Escape') { setOpen(false); btn.current && btn.current.focus(); } };
+    const close = () => setOpen(false);
+    document.addEventListener('pointerdown', out); document.addEventListener('keydown', esc); window.addEventListener('scroll', close, true); window.addEventListener('resize', close);
+    return () => { document.removeEventListener('pointerdown', out); document.removeEventListener('keydown', esc); window.removeEventListener('scroll', close, true); window.removeEventListener('resize', close); };
+  }, [open]);
+  const hover = () => window.matchMedia && window.matchMedia('(hover: hover)').matches;
+  return (
+    <div className={`navgroup${open ? ' open' : ''}${childActive ? ' has-active' : ''}`} ref={wrap} onMouseEnter={() => hover() && show()} onMouseLeave={() => hover() && setOpen(false)}>
+      {hasOwn && <NavLink to={own} className="navgroup-link">{label}</NavLink>}
+      <button type="button" ref={btn} className="navgroup-btn" aria-haspopup="true" aria-expanded={open} aria-label={hasOwn ? `${label} ▾` : undefined} onClick={() => (open ? setOpen(false) : show())}>
+        {!hasOwn && <span>{label}</span>}<span className="caret" aria-hidden="true">▾</span>
+      </button>
+      {open && (
+        <div className={`submenu${n.children.length > 10 ? ' wide' : ''}`} style={{ top: pos.top, left: pos.left, width: pos.width }} role="menu">
+          {n.children.map((c) => <NavLeaf key={c.id} n={c} lang={lang} onClick={() => setOpen(false)} />)}
+        </div>
+      )}
+    </div>
+  );
+}
 
 function Weather({ city }) {
   const { data } = useQuery({
@@ -61,10 +103,41 @@ function SearchBox({ lang }) {
   );
 }
 
+// Mobile slide-down menu: top-level links plus expandable groups (sub-menus).
+function MobileMenu({ nav, lang, onClose }) {
+  const [openId, setOpenId] = useState(null);
+  return (
+    <div className="mnav" id="mobile-menu">
+      {(nav || []).map((n) => (n.children && n.children.length ? (
+        <div key={n.id} className={`mgroup${openId === n.id ? ' open' : ''}`}>
+          <button type="button" className="mgroup-btn" aria-expanded={openId === n.id} onClick={() => setOpenId(openId === n.id ? null : n.id)}>
+            <span>{lang === 'kn' ? n.label_kn : n.label_en}</span><span className="caret" aria-hidden="true">▾</span>
+          </button>
+          {openId === n.id && (
+            <div className="msub">
+              {navHref(n, lang) !== '#' && (n.link_type !== 'custom' || n.custom_url) && <NavLeaf n={{ ...n, label_kn: `${n.label_kn} – ${lang === 'kn' ? 'ಎಲ್ಲಾ' : ''}`.replace(/ – $/, ''), label_en: `${n.label_en} – All` }} lang={lang} onClick={onClose} />}
+              {n.children.map((c) => <NavLeaf key={c.id} n={c} lang={lang} onClick={onClose} />)}
+            </div>
+          )}
+        </div>
+      ) : <div key={n.id} className="mleaf"><NavLeaf n={n} lang={lang} onClick={onClose} /></div>))}
+    </div>
+  );
+}
+
 export function Header() {
   const lang = useLang(); const loc = useLocation(); const { data: s } = useSettings();
   const [theme, toggleTheme] = useTheme();
   const [now, setNow] = useState(new Date());
+  const [mOpen, setMOpen] = useState(false);
+  useEffect(() => { setMOpen(false); }, [loc.pathname]);
+  useEffect(() => {
+    if (!mOpen) return undefined;
+    const esc = (e) => { if (e.key === 'Escape') setMOpen(false); };
+    const wide = () => { if (window.innerWidth > 768) setMOpen(false); };
+    document.addEventListener('keydown', esc); window.addEventListener('resize', wide);
+    return () => { document.removeEventListener('keydown', esc); window.removeEventListener('resize', wide); };
+  }, [mOpen]);
   useEffect(() => { const id = setInterval(() => setNow(new Date()), 60000); return () => clearInterval(id); }, []);
   const { data: nav } = useQuery({ queryKey: ['nav'], queryFn: () => api.get('/navigation').then((r) => r.data.data), staleTime: 300000 });
   const other = lang === 'kn' ? 'en' : 'kn';
@@ -72,7 +145,9 @@ export function Header() {
   const ist = new Date(now.getTime() + (330 + now.getTimezoneOffset()) * 60000);
   const dateStr = new Intl.DateTimeFormat(lang === 'kn' ? 'kn-IN' : 'en-IN', { dateStyle: 'long' }).format(ist);
   const name = s ? s[`site_name_${lang}`] : ''; const tag = s ? s[`tagline_${lang}`] : '';
-  const socials = s ? [['facebook_url', 'f'], ['x_url', 'X'], ['youtube_url', '▶'], ['instagram_url', 'in'], ['whatsapp_url', 'W']].filter(([k]) => s[k]) : [];
+  // Image and text logo are independent switches; if the image is off or missing the text always shows so the header is never empty.
+  const showImg = !!(s && s.logo && s.show_logo_image !== '0'); const showText = !showImg || !s || s.show_logo_text !== '0';
+  const socials = s ? [['facebook_url', 'facebook'], ['x_url', 'x'], ['youtube_url', 'youtube'], ['instagram_url', 'instagram'], ['whatsapp_url', 'whatsapp']].filter(([k]) => s[k]) : [];
   return (
     <header>
       <a className="skip" href="#main">Skip to content</a>
@@ -80,7 +155,7 @@ export function Header() {
         <div className="left"><span>{t(lang, 'day')[ist.getDay()]}, {dateStr}</span>{s && s.show_weather === '1' && <Weather city={s.weather_city || 'Bidar'} />}</div>
         <div className="right">
           <PushToggle lang={lang} />
-          <div className="social">{socials.map(([k, l]) => <a key={k} href={s[k]} target="_blank" rel="noopener noreferrer" aria-label={k.replace('_url', '')}>{l}</a>)}</div>
+          <div className="social">{socials.map(([k, l]) => <a key={k} className={`sb sb-${l}`} href={s[k]} target="_blank" rel="noopener noreferrer" aria-label={k.replace('_url', '')} title={l}><SocialIcon name={l} size={15} /></a>)}</div>
           {s && s.epaper_url && <a className="chip" href={s.epaper_url} target="_blank" rel="noopener noreferrer">📰 {t(lang, 'epaper')}</a>}
           <Link className="chip" to={switchTo} hrefLang={other} aria-label={t(lang, 'language')}>{lang === 'kn' ? 'English' : 'ಕನ್ನಡ'}</Link>
           <button className="chip" onClick={toggleTheme} aria-pressed={theme === 'dark'} title={t(lang, 'dark')}>{theme === 'dark' ? '☀' : '☾'}</button>
@@ -90,17 +165,14 @@ export function Header() {
       <div className="masthead"><div className="wrap">
         <div className="mast-side datebox" />
         <Link to={`/${lang}`} className="brand" aria-label={name}>
-          {s && s.logo && <img src={mediaUrl(s.logo)} alt="" />}
-          <span><span className="name">{name}</span>{tag && <span className="tag">{tag}</span>}</span>
+          {showImg && <img src={mediaUrl(s.logo)} alt={showText ? '' : name} style={{ '--logo-h': `${Number(s.logo_height) || 56}px`, '--logo-w': Number(s.logo_width) ? `${Number(s.logo_width)}px` : 'auto' }} />}
+          {showText && <span><span className="name">{name}</span>{tag && <span className="tag">{tag}</span>}</span>}
         </Link>
         <div className="mast-side end"><SearchBox lang={lang} /></div>
       </div></div>
-      <nav className="mainnav" aria-label="Main"><div className="wrap"><div className="navlist">
-        {(nav || []).map((n) => {
-          const h = navHref(n, lang); const label = lang === 'kn' ? n.label_kn : n.label_en;
-          return /^https?:/.test(h) ? <a key={n.id} href={h} target="_blank" rel="noopener noreferrer">{label}</a> : <NavLink key={n.id} to={h} end={n.link_type === 'home'}>{label}</NavLink>;
-        })}
-      </div></div></nav>
+      <nav className="mainnav" aria-label="Main"><div className="wrap"><button type="button" className={`burger${mOpen ? ' open' : ''}`} aria-label="Menu" aria-expanded={mOpen} aria-controls="mobile-menu" onClick={() => setMOpen(!mOpen)}><span /><span /><span /></button><span className="burger-label">{mOpen ? (lang === 'kn' ? 'ಮುಚ್ಚಿ' : 'Close') : (lang === 'kn' ? 'ಮೆನು' : 'Menu')}</span><div className="mnav-search"><SearchBox lang={lang} /></div><div className="navlist">
+        {(nav || []).map((n) => (n.children && n.children.length ? <NavGroup key={n.id} n={n} lang={lang} /> : <NavLeaf key={n.id} n={n} lang={lang} />))}
+      </div>{mOpen && <MobileMenu nav={nav} lang={lang} onClose={() => setMOpen(false)} />}</div></nav>
     </header>
   );
 }

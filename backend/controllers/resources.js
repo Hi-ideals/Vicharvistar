@@ -24,19 +24,26 @@ const schemas = {
     desktop_image: U(), mobile_image: U(), link_url: { type: 'url', max: 500 }, html_code: { type: 'string', raw: true, max: 5000 }, start_date: { type: 'datetime' }, end_date: { type: 'datetime' },
     is_active: B(), sort_order: I(),
   },
+  popup: {
+    title: S(200, true), media_type: { type: 'enum', values: ['image', 'youtube', 'video'] }, image: U(), youtube_url: S(300), video_url: U(), heading_kn: S(300), heading_en: S(300), body_kn: T(2000), body_en: T(2000),
+    button_label_kn: S(100), button_label_en: S(100), button_url: { type: 'url', max: 500 },
+    show_on: { type: 'enum', values: ['home', 'all', 'other'], required: true }, frequency: { type: 'enum', values: ['always', 'session', 'daily', 'once'], required: true },
+    delay_seconds: I({ min: 0, max: 120 }), popup_width: I({ min: 0, max: 1200 }), image_height: I({ min: 0, max: 900 }), image_fit: { type: 'enum', values: ['cover', 'contain'] },
+    is_active: B(), start_date: { type: 'datetime' }, end_date: { type: 'datetime' }, sort_order: I(),
+  },
   breaking: {
     news_id: I(), headline_kn: S(400, true), headline_en: S(400, true), link_url: U(), sort_order: I(), is_active: B(), start_at: { type: 'datetime' }, end_at: { type: 'datetime' },
   },
   nav: {
     label_kn: S(120, true), label_en: S(120, true), link_type: { type: 'enum', values: ['home', 'latest', 'category', 'district', 'page', 'custom'], required: true },
-    target_slug: S(200), custom_url: U(), sort_order: I(), is_active: B(),
+    target_slug: S(200), custom_url: U(), parent_id: I(), sort_order: I(), is_active: B(),
   },
   video: {
-    slug: S(200), title_kn: S(300, true), title_en: S(300, true), description_kn: T(5000), description_en: T(5000), source: { type: 'enum', values: ['youtube', 'upload'], required: true },
+    slug: S(190), title_kn: S(300, true), title_en: S(300, true), description_kn: T(5000), description_en: T(5000), source: { type: 'enum', values: ['youtube', 'upload'], required: true },
     youtube_id: S(200), media_id: I(), video_url: U(), thumbnail: U(), category_id: I(), is_featured: B(), is_published: B(), published_at: { type: 'datetime' },
   },
   gallery: {
-    slug: S(200), title_kn: S(300, true), title_en: S(300, true), description_kn: T(5000), description_en: T(5000), cover_image: U(), event_date: S(10), is_published: B(),
+    slug: S(190), title_kn: S(300, true), title_en: S(300, true), description_kn: T(5000), description_en: T(5000), cover_image: U(), event_date: S(10), is_published: B(),
   },
 };
 
@@ -52,8 +59,23 @@ exports.categories = crud({
 });
 exports.districts = crud({ table: 'districts', entity: 'district', fields: fieldsOf('district'), slugFrom: ['name_en', 'name_kn'], orderBy: 'sort_order, id', search: ['name_kn', 'name_en'], filters: ['is_active'] });
 exports.ads = crud({ table: 'advertisements', entity: 'advertisement', fields: fieldsOf('ad'), orderBy: 'id DESC', search: ['title'], filters: ['position', 'is_active'], extra: { created_by: true } });
+exports.popups = crud({ table: 'popups', entity: 'popup', fields: fieldsOf('popup'), orderBy: 'is_active DESC, sort_order, id DESC', search: ['title', 'heading_en', 'heading_kn'], filters: ['show_on', 'is_active'], extra: { created_by: true } });
 exports.breaking = crud({ table: 'breaking_news', entity: 'breaking_news', fields: fieldsOf('breaking'), orderBy: 'sort_order, id DESC', filters: ['is_active'], extra: { created_by: true } });
-exports.nav = crud({ table: 'navigation_items', entity: 'navigation_item', fields: fieldsOf('nav'), orderBy: 'sort_order, id', filters: ['is_active'], afterChange: async () => {} });
+// Menus are two levels deep: a top-level item may hold sub-items, a sub-item may not.
+const navBeforeSave = async (data, req, existing) => {
+  if (data.parent_id === undefined) return;
+  if (!data.parent_id) { data.parent_id = null; return; }
+  const id = existing ? existing.id : null;
+  if (id && Number(data.parent_id) === id) throw new ApiError(422, 'Validation failed', { parent_id: 'An item cannot be its own parent' });
+  const [[parent]] = await pool.query('SELECT id, parent_id FROM navigation_items WHERE id = ?', [data.parent_id]);
+  if (!parent) throw new ApiError(422, 'Validation failed', { parent_id: 'Parent item does not exist' });
+  if (parent.parent_id) throw new ApiError(422, 'Validation failed', { parent_id: 'Choose a top-level item as the parent (menus are two levels deep)' });
+  if (id) {
+    const [[kid]] = await pool.query('SELECT id FROM navigation_items WHERE parent_id = ? LIMIT 1', [id]);
+    if (kid) throw new ApiError(422, 'Validation failed', { parent_id: 'This item has sub-items, so it must stay top-level' });
+  }
+};
+exports.nav = crud({ table: 'navigation_items', entity: 'navigation_item', fields: fieldsOf('nav'), orderBy: 'sort_order, id', filters: ['is_active'], beforeSave: navBeforeSave, afterChange: async () => {} });
 
 const ytId = (s) => { const m = String(s || '').match(/(?:youtu\.be\/|v=|embed\/|shorts\/)([\w-]{11})/); return m ? m[1] : (/^[\w-]{11}$/.test(s || '') ? s : null); };
 exports.videos = crud({
@@ -100,6 +122,15 @@ exports.settingsPut = asyncHandler(async (req, res) => {
   for (const [k, v] of entries) {
     const val = String(v ?? '').slice(0, 2000);
     if (['logo', 'favicon'].includes(k) && val && !/^(https?:\/\/|\/uploads\/)/.test(val)) throw new ApiError(422, 'Validation failed', { [k]: 'Must be an uploaded file or http(s) URL' });
+    if (k === 'logo_height' && !/^\d{2,3}$/.test(val)) throw new ApiError(422, 'Validation failed', { [k]: 'Enter a whole number of pixels between 20 and 300' });
+    if (k === 'logo_height' && (Number(val) < 20 || Number(val) > 300)) throw new ApiError(422, 'Validation failed', { [k]: 'Logo height must be between 20 and 300 px' });
+    if (k === 'logo_width' && val && (!/^\d{2,3}$/.test(val) || Number(val) < 20 || Number(val) > 800)) throw new ApiError(422, 'Validation failed', { [k]: 'Logo width must be empty (automatic) or between 20 and 800 px' });
+    if (k === 'ad_display') {
+      let o; try { o = JSON.parse(val); } catch { o = null; }
+      const POS = ['header', 'home_banner', 'sidebar', 'between_news', 'article', 'footer', 'mobile'];
+      const ok = o && typeof o === 'object' && !Array.isArray(o) && Object.entries(o).every(([pos, c]) => POS.includes(pos) && c && ['single', 'stack', 'slider'].includes(c.mode) && (c.seconds === undefined || (Number.isInteger(c.seconds) && c.seconds >= 2 && c.seconds <= 60)));
+      if (!ok) throw new ApiError(422, 'Validation failed', { [k]: 'Invalid ad display configuration' });
+    }
     await pool.query('INSERT INTO website_settings (setting_key, setting_value) VALUES (?,?) ON DUPLICATE KEY UPDATE setting_value = VALUES(setting_value)', [k, val]);
   }
   settings.invalidate();

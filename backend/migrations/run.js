@@ -13,7 +13,13 @@ const config = require('../config');
     const files = fs.readdirSync(__dirname).filter((f) => f.endsWith('.sql')).sort();
     for (const f of files) {
       if (done.has(f)) { console.log(`skip   ${f}`); continue; }
-      await conn.query(fs.readFileSync(path.join(__dirname, f), 'utf8'));
+      const sql = fs.readFileSync(path.join(__dirname, f), 'utf8');
+      for (const stmt of sql.split(/;\s*(?:\r?\n|$)/).map((x) => x.trim()).filter((x) => x && !/^(--[^\n]*\n?)+$/.test(x))) {
+        try { await conn.query(stmt); } catch (e) {
+          console.error(`\nFailed in ${f} on:\n${stmt.slice(0, 300)}\n`);
+          throw e;
+        }
+      }
       await conn.query('INSERT INTO schema_migrations (name) VALUES (?)', [f]);
       console.log(`applied ${f}`);
     }

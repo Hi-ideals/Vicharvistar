@@ -3,7 +3,7 @@ export const LANGS = ['kn', 'en'];
 const dict = {
   kn: {
     home: 'ಮುಖಪುಟ', latest: 'ತಾಜಾ ಸುದ್ದಿ', breaking: 'ತುರ್ತು ಸುದ್ದಿ', search: 'ಹುಡುಕಿ', search_ph: 'ಸುದ್ದಿ ಹುಡುಕಿ…', epaper: 'ಇ-ಪೇಪರ್', login: 'ಲಾಗಿನ್',
-    read_more: 'ಇನ್ನಷ್ಟು ಓದಿ', view_all: 'ಎಲ್ಲವನ್ನೂ ವೀಕ್ಷಿಸಿ', top_headlines: 'ಪ್ರಮುಖ ಸುದ್ದಿಗಳು', trending: 'ಟ್ರೆಂಡಿಂಗ್', most_read: 'ಹೆಚ್ಚು ಓದಿದ್ದು',
+    read_more: 'ಇನ್ನಷ್ಟು ಓದಿ', comments_n: 'ಕಾಮೆಂಟ್‌ಗಳು', view_all: 'ಎಲ್ಲವನ್ನೂ ವೀಕ್ಷಿಸಿ', top_headlines: 'ಪ್ರಮುಖ ಸುದ್ದಿಗಳು', trending: 'ಟ್ರೆಂಡಿಂಗ್', most_read: 'ಹೆಚ್ಚು ಓದಿದ್ದು',
     editors_picks: 'ಸಂಪಾದಕರ ಆಯ್ಕೆ', latest_updates: 'ಇತ್ತೀಚಿನ ಅಪ್‌ಡೇಟ್‌ಗಳು', video_news: 'ವಿಡಿಯೋ ಸುದ್ದಿ', photo_gallery: 'ಫೋಟೋ ಗ್ಯಾಲರಿ', opinion: 'ಅಭಿಪ್ರಾಯ ಮತ್ತು ಸಂಪಾದಕೀಯ',
     special_reports: 'ವಿಶೇಷ ವರದಿಗಳು', recently_viewed: 'ಇತ್ತೀಚೆಗೆ ನೋಡಿದ್ದು', newsletter: 'ಸುದ್ದಿಪತ್ರ', newsletter_text: 'ಪ್ರತಿದಿನದ ಪ್ರಮುಖ ಸುದ್ದಿಗಳನ್ನು ಇಮೇಲ್‌ನಲ್ಲಿ ಪಡೆಯಿರಿ.',
     email: 'ಇಮೇಲ್', subscribe: 'ಚಂದಾದಾರರಾಗಿ', subscribed: 'ಧನ್ಯವಾದಗಳು! ನೀವು ಚಂದಾದಾರರಾಗಿದ್ದೀರಿ.', follow_us: 'ನಮ್ಮನ್ನು ಅನುಸರಿಸಿ', contact: 'ಸಂಪರ್ಕ', quick_links: 'ಮುಖ್ಯ ಲಿಂಕ್‌ಗಳು',
@@ -19,11 +19,11 @@ const dict = {
   },
   en: {
     home: 'Home', latest: 'Latest News', breaking: 'Breaking', search: 'Search', search_ph: 'Search news…', epaper: 'E-Paper', login: 'Login',
-    read_more: 'Read more', view_all: 'View all', top_headlines: 'Top Headlines', trending: 'Trending', most_read: 'Most Read',
+    read_more: 'Read more', by: 'By', comments_n: 'comments', view_all: 'View all', top_headlines: 'Top Headlines', trending: 'Trending', most_read: 'Most Read',
     editors_picks: "Editor's Picks", latest_updates: 'Latest Updates', video_news: 'Video News', photo_gallery: 'Photo Gallery', opinion: 'Opinion & Editorial',
     special_reports: 'Special Reports', recently_viewed: 'Recently Viewed', newsletter: 'Newsletter', newsletter_text: 'Get the day’s top stories in your inbox.',
     email: 'Email', subscribe: 'Subscribe', subscribed: 'Thank you! You are subscribed.', follow_us: 'Follow us', contact: 'Contact', quick_links: 'Quick links',
-    by: 'By', published: 'Published', updated: 'Updated', min_read: 'min read', share: 'Share', print: 'Print', font_size: 'Font size', related: 'Related news',
+    published: 'Published', updated: 'Updated', min_read: 'min read', share: 'Share', print: 'Print', font_size: 'Font size', related: 'Related news',
     prev: 'Previous story', next: 'Next story', comments: 'Comments', name: 'Name', your_comment: 'Your comment', post_comment: 'Post comment',
     comment_pending: 'Your comment will appear after moderation.', no_news: 'No news found.', loading: 'Loading…', error: 'Something went wrong.',
     page_not_found: 'Page not found', back_home: 'Back to home', all_districts: 'All districts', all_categories: 'All categories', category: 'Category', district: 'District', reporter: 'Reporter',

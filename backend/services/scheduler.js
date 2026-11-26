@@ -20,6 +20,7 @@ async function archiveOld() {
 function start() {
   cron.schedule('* * * * *', () => publishScheduled().catch((e) => console.error('[scheduler]', e.message)));
   cron.schedule('30 2 * * *', () => archiveOld().catch((e) => console.error('[scheduler]', e.message)));
+  cron.schedule('* * * * *', () => require('./backup').tick().catch((e) => console.error('[backup]', e.message)));
   publishScheduled().catch(() => {});
 }
 module.exports = { start, publishScheduled, archiveOld };

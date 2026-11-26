@@ -59,7 +59,7 @@ const SETTINGS = {
   logo: '', favicon: '', contact_email: '', contact_phone: '', contact_address: '', facebook_url: '', x_url: '', youtube_url: '',
   instagram_url: '', whatsapp_url: '', epaper_url: '', default_language: 'kn', enabled_languages: 'kn,en', google_analytics_id: '',
   search_console_verification: '', ticker_enabled: '1', ads_enabled: '1', maintenance_mode: '0', show_login_button: '1',
-  show_weather: '0', weather_city: 'Bidar', footer_text_kn: '', footer_text_en: '', smtp_host: '', smtp_port: '587', smtp_user: '', smtp_from: '',
+  show_logo_image: '1', show_logo_text: '1', logo_height: '56', logo_width: '', show_weather: '0', weather_city: 'Bidar', footer_text_kn: '', footer_text_en: '', smtp_host: '', smtp_port: '587', smtp_user: '', smtp_from: '',
   comments_enabled: '1',
 };
 

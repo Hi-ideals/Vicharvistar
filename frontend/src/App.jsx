@@ -40,6 +40,7 @@ export default function App() {
           <Route path="breaking" element={<Crud name="breaking" />} />
           <Route path="videos" element={<Crud name="videos" />} />
           <Route path="ads" element={<Crud name="ads" />} />
+          <Route path="popups" element={<Crud name="popups" />} />
           <Route path="users" element={<Crud name="users" />} />
           <Route path="reporters" element={<Crud name="reporters" />} />
           <Route path="ads/report" element={<Misc name="adreports" />} />
@@ -48,6 +49,7 @@ export default function App() {
           <Route path="audit" element={<Misc name="audit" />} />
           <Route path="profile" element={<Misc name="profile" />} />
           <Route path="settings" element={<Misc name="settings" />} />
+          <Route path="backups" element={<Misc name="backups" />} />
           <Route path="seo" element={<Misc name="seo" />} />
           <Route path="*" element={<NotFound />} />
         </Route>

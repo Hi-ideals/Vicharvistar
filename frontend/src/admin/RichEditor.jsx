@@ -8,6 +8,12 @@ import Youtube from '@tiptap/extension-youtube';
 import { Table, TableRow, TableCell, TableHeader } from '@tiptap/extension-table';
 import { MediaPicker, Modal } from './ui';
 
+// Small SVG text-alignment icons (lines of different lengths).
+const LINES = { left: [[3, 21], [3, 15], [3, 21], [3, 12]], center: [[3, 21], [6, 18], [3, 21], [8, 16]], right: [[3, 21], [9, 21], [3, 21], [12, 21]], justify: [[3, 21], [3, 21], [3, 21], [3, 21]] };
+function AlignIcon({ k }) {
+  return <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">{LINES[k].map(([x1, x2], i) => <line key={i} x1={x1} x2={x2} y1={5 + i * 4.7} y2={5 + i * 4.7} />)}</svg>;
+}
+
 // <figure><img><figcaption> block so photos can carry captions (the sanitiser allows figure/figcaption).
 const Figure = Node.create({
   name: 'figure', group: 'block', atom: true, draggable: true, selectable: true,
@@ -38,8 +44,8 @@ export default function RichEditor({ value, onChange, placeholder }) {
   });
   // external value changes (switching language tab / loading data)
   useEffect(() => {
-    if (!editor || editor.isDestroyed || !editor.isInitialized || value === undefined) return;
-    if (value !== editor.getHTML() && !(value === '' && editor.isEmpty)) { editor.commands.setContent(value || '', false); setHtml(value || ''); }
+    if (!editor || editor.isDestroyed || value === undefined) return;
+    if (value !== editor.getHTML() && !(value === '' && editor.isEmpty)) { editor.commands.setContent(value || '', { emitUpdate: false }); setHtml(value || ''); }
   }, [value, editor]);
   if (!editor) return null;
   const c = () => editor.chain().focus();
@@ -58,8 +64,11 @@ export default function RichEditor({ value, onChange, placeholder }) {
         <Btn title="Bulleted list" on={editor.isActive('bulletList')} onClick={() => c().toggleBulletList().run()}>• List</Btn>
         <Btn title="Numbered list" on={editor.isActive('orderedList')} onClick={() => c().toggleOrderedList().run()}>1. List</Btn>
         <Btn title="Quote" on={editor.isActive('blockquote')} onClick={() => c().toggleBlockquote().run()}>❝</Btn><span className="sep" />
-        <Btn title="Align left" on={editor.isActive({ textAlign: 'left' })} onClick={() => c().setTextAlign('left').run()}>⇤</Btn>
-        <Btn title="Align center" on={editor.isActive({ textAlign: 'center' })} onClick={() => c().setTextAlign('center').run()}>↔</Btn><span className="sep" />
+        <Btn title="Align left" on={editor.isActive({ textAlign: 'left' })} onClick={() => c().setTextAlign('left').run()}><AlignIcon k="left" /></Btn>
+        <Btn title="Align center" on={editor.isActive({ textAlign: 'center' })} onClick={() => c().setTextAlign('center').run()}><AlignIcon k="center" /></Btn>
+        <Btn title="Align right" on={editor.isActive({ textAlign: 'right' })} onClick={() => c().setTextAlign('right').run()}><AlignIcon k="right" /></Btn>
+        <Btn title="Justify (selected paragraphs)" on={editor.isActive({ textAlign: 'justify' })} onClick={() => c().setTextAlign('justify').run()}><AlignIcon k="justify" /></Btn>
+        <Btn title="Justify the whole article" onClick={() => { const e = editor; e.chain().focus().selectAll().setTextAlign('justify').setTextSelection(e.state.selection.to).run(); }}>☰ All</Btn><span className="sep" />
         <Btn title="Link" on={editor.isActive('link')} onClick={() => setLinkDlg(editor.getAttributes('link').href || 'https://')}>🔗</Btn>
         <Btn title="Remove link" disabled={!editor.isActive('link')} onClick={() => c().unsetLink().run()}>⛓‍💥</Btn>
         <Btn title="Insert image from library" onClick={() => setPick(true)}>🖼 Image</Btn>

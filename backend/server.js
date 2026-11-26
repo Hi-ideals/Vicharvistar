@@ -67,7 +67,15 @@ if (seo.hasBuild()) {
   app.get('/{*splat}', async (req, res, next) => {
     try {
       const out = await seo.render(req);
-      const html = seo.template().replace('<!--SEO_HEAD-->', out.head).replace('<!--SEO_BODY-->', out.body || '');
+      let html = seo.template().replace('<!--SEO_HEAD-->', out.head).replace('<!--SEO_BODY-->', out.body || '');
+      // Use the favicon uploaded in Website settings (falls back to the bundled /favicon.svg)
+      const fav = (await require('./services/settings').all()).favicon;
+      if (fav && /^(https?:\/\/|\/uploads\/)/.test(fav)) {
+        const ext = (fav.split('?')[0].split('.').pop() || '').toLowerCase();
+        const type = { png: 'image/png', webp: 'image/webp', ico: 'image/x-icon', svg: 'image/svg+xml', jpg: 'image/jpeg', jpeg: 'image/jpeg' }[ext];
+        const href = String(fav).replace(/"/g, '&quot;');
+        html = html.replace(/<link rel="icon"[^>]*>/, `<link rel="icon" href="${href}"${type ? ` type="${type}"` : ''} />`);
+      }
       res.status(out.status).type('html').send(html);
     } catch (e) { next(e); }
   });

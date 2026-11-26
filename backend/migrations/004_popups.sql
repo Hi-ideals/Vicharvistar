@@ -1,0 +1,23 @@
+CREATE TABLE IF NOT EXISTS popups (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  title VARCHAR(200) NOT NULL,
+  image VARCHAR(400) NULL,
+  heading_kn VARCHAR(300) NULL,
+  heading_en VARCHAR(300) NULL,
+  body_kn TEXT NULL,
+  body_en TEXT NULL,
+  button_label_kn VARCHAR(100) NULL,
+  button_label_en VARCHAR(100) NULL,
+  button_url VARCHAR(500) NULL,
+  show_on ENUM('home','all','other') NOT NULL DEFAULT 'home',
+  frequency ENUM('always','session','daily','once') NOT NULL DEFAULT 'session',
+  delay_seconds INT NOT NULL DEFAULT 2,
+  is_active TINYINT(1) NOT NULL DEFAULT 1,
+  start_date DATETIME NULL,
+  end_date DATETIME NULL,
+  sort_order INT NOT NULL DEFAULT 0,
+  created_by INT UNSIGNED NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  INDEX idx_popup_active (is_active, show_on)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

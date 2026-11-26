@@ -29,9 +29,9 @@ function CropDialog({ media, onClose, onDone }) {
 
 export default function MediaLibrary() {
   const { can } = useAuth(); const qc = useQueryClient();
-  const [q, setQ] = useState(''); const [type, setType] = useState(''); const [folder, setFolder] = useState(''); const [page, setPage] = useState(1);
+  const [q, setQ] = useState(''); const [type, setType] = useState(''); const [folder, setFolder] = useState(''); const [page, setPage] = useState(1); const [limit, setLimit] = useState(30);
   const [sel, setSel] = useState(null); const [del, setDel] = useState(null); const [crop, setCrop] = useState(null); const [over, setOver] = useState(false); const fileRef = useRef(null); const [newFolder, setNewFolder] = useState('');
-  const params = { q: q || undefined, type: type || undefined, folder_id: folder || undefined, page, limit: 30 };
+  const params = { q: q || undefined, type: type || undefined, folder_id: folder || undefined, page, limit };
   const { data } = useQuery({ queryKey: ['media', params], queryFn: () => api.get('/admin/media', { params }).then((r) => r.data), placeholderData: (p) => p });
   const folders = useQuery({ queryKey: ['media-folders'], queryFn: () => api.get('/admin/media-folders').then((r) => r.data.data) });
   const refresh = () => { qc.invalidateQueries({ queryKey: ['media'] }); qc.invalidateQueries({ queryKey: ['media-folders'] }); qc.invalidateQueries({ queryKey: ['media-pick'] }); };
@@ -54,7 +54,7 @@ export default function MediaLibrary() {
       {can('create') && <div className={`dropzone mb-3 ${over ? 'over' : ''}`} onDragOver={(e) => { e.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)} onDrop={(e) => { e.preventDefault(); setOver(false); upload(e.dataTransfer.files, { folder_id: folder && folder !== 'none' ? folder : undefined }); }}>Drag & drop images or videos here. Images are compressed and converted to WebP automatically; video thumbnails are generated.</div>}
       <div className="mgrid">{(data ? data.data : []).map((m) => <div key={m.id} className="mitem" role="button" tabIndex={0} onClick={() => setSel({ ...m })} onKeyDown={(e) => e.key === 'Enter' && setSel({ ...m })}>{m.type === 'video' && <span className="vid">VIDEO</span>}<img src={mediaUrl(m.thumb_url || m.url)} alt={m.alt_text || ''} loading="lazy" /><div className="cap">{m.original_name}</div></div>)}</div>
       {data && !data.data.length && <p className="text-center text-muted my-5">No media found.</p>}
-      <Pager meta={data && data.meta} onChange={setPage} />
+      <Pager meta={data && data.meta} onChange={setPage} onLimit={(n) => { setLimit(n); setPage(1); }} sizes={[12, 30, 60, 100]} />
       {sel && <Modal wide title="Media details" onClose={() => setSel(null)} footer={<>{can('delete') && <button className="btn btn-outline-danger me-auto" onClick={() => setDel(sel)}>Delete</button>}<button className="btn btn-light" onClick={() => setSel(null)}>Close</button>{can('update') && <button className="btn btn-danger" onClick={() => save.mutate(sel)}>Save</button>}</>}>
         <div className="row g-3"><div className="col-md-6 text-center">{sel.type === 'image' ? <img src={mediaUrl(sel.url)} alt="" style={{ maxWidth: '100%', maxHeight: 340 }} /> : <video controls src={mediaUrl(sel.url)} style={{ maxWidth: '100%', maxHeight: 340 }} />}
           {sel.type === 'image' && can('create') && <div><button className="btn btn-sm btn-outline-secondary mt-2" onClick={() => setCrop(sel)}>✂ Crop</button></div>}</div>

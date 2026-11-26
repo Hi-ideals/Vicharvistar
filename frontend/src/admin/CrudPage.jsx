@@ -9,7 +9,7 @@ import { Confirm, ImageField, Modal, Pager, toast, toastErr } from './ui';
 function OptionsSelect({ field, register }) {
   const { data } = useQuery({ queryKey: ['opts', field.optionsFrom?.endpoint], enabled: !!field.optionsFrom, staleTime: 60000, queryFn: () => api.get(`/admin/${field.optionsFrom.endpoint}`, { params: { limit: 200 } }).then((r) => r.data.data) });
   const opts = field.options || (data || []).map((d) => ({ value: d[field.optionsFrom.value || 'id'], label: field.optionsFrom.label(d) }));
-  return <select className="form-select" {...register(field.name, { required: field.required })}><option value="">{field.required ? 'Select…' : '— none —'}</option>{opts.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}</select>;
+  return <select key={data ? 'ready' : 'loading'} className="form-select" {...register(field.name, { required: field.required })}><option value="">{field.required ? 'Select…' : '— none —'}</option>{opts.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}</select>;
 }
 
 function MultiPick({ field, value, onChange }) {
@@ -41,10 +41,10 @@ const toPayload = (fields, form) => Object.fromEntries(fields.filter((f) => !f.r
  */
 export default function CrudPage({ cfg }) {
   const { can } = useAuth(); const qc = useQueryClient();
-  const [page, setPage] = useState(1); const [q, setQ] = useState(''); const [filters, setFilters] = useState({}); const [editing, setEditing] = useState(null); const [del, setDel] = useState(null);
+  const [page, setPage] = useState(1); const [limit, setLimit] = useState(cfg.limit || 25); const [q, setQ] = useState(''); const [filters, setFilters] = useState({}); const [editing, setEditing] = useState(null); const [del, setDel] = useState(null);
   const canWrite = can(cfg.write || 'publish');
-  const key = ['crud', cfg.endpoint, page, q, filters];
-  const { data, isLoading } = useQuery({ queryKey: key, queryFn: () => api.get(`/admin/${cfg.endpoint}`, { params: { page, limit: cfg.limit || 25, q: q || undefined, ...filters } }).then((r) => r.data), placeholderData: (p) => p });
+  const key = ['crud', cfg.endpoint, page, limit, q, filters];
+  const { data, isLoading } = useQuery({ queryKey: key, queryFn: () => api.get(`/admin/${cfg.endpoint}`, { params: { page, limit, q: q || undefined, ...filters } }).then((r) => r.data), placeholderData: (p) => p });
   const invalidate = () => { qc.invalidateQueries({ queryKey: ['crud', cfg.endpoint] }); qc.invalidateQueries({ queryKey: ['opts'] }); };
   const remove = useMutation({ mutationFn: (id) => api.delete(`/admin/${cfg.endpoint}/${id}`), onSuccess: () => { toast('Deleted'); invalidate(); setDel(null); }, onError: (e) => { toastErr(e); setDel(null); } });
   const move = async (row, dir) => {
@@ -73,7 +73,7 @@ export default function CrudPage({ cfg }) {
           {data && !data.data.length && <tr><td colSpan={cfg.columns.length + 1} className="text-center text-muted py-4">Nothing here yet.</td></tr>}
           {isLoading && <tr><td colSpan={cfg.columns.length + 1} className="text-center py-4">Loading…</td></tr>}
         </tbody></table></div></div>
-      <Pager meta={data && data.meta} onChange={setPage} />
+      <Pager meta={data && data.meta} onChange={setPage} onLimit={(n) => { setLimit(n); setPage(1); }} />
       {editing && <FormModal cfg={cfg} row={editing.id ? editing : null} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); invalidate(); }} />}
       {del && <Confirm text={`Delete “${del[cfg.nameKey || 'id']}”? This cannot be undone.`} onNo={() => setDel(null)} onYes={() => remove.mutate(del.id)} />}
     </>

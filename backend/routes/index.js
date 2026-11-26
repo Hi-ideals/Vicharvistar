@@ -34,6 +34,7 @@ pubRouter.use(asyncHandler(async (req, _res, next) => {
   next();
 }));
 pubRouter.get('/settings', pub.settings);
+pubRouter.get('/popups', pub.popups);
 pubRouter.get('/navigation', pub.navigation);
 pubRouter.get('/categories', pub.categories);
 pubRouter.get('/categories/:slug', pub.category);
@@ -92,6 +93,7 @@ crudRoutes('districts', R.districts, R.schemas.district, { reorderTable: 'distri
 crudRoutes('navigation', R.nav, R.schemas.nav, { reorderTable: 'navigation_items' });
 crudRoutes('breaking-news', R.breaking, R.schemas.breaking, { reorderTable: 'breaking_news' });
 crudRoutes('videos', R.videos, R.schemas.video);
+crudRoutes('popups', R.popups, R.schemas.popup, { writePerm: requirePerm('manage_ads') });
 crudRoutes('advertisements', R.ads, R.schemas.ad, { writePerm: requirePerm('manage_ads') });
 
 // galleries
@@ -120,6 +122,7 @@ a.delete('/media/:id', requirePerm('delete'), idParam, media.remove);
 // pages
 a.get('/pages', requirePerm('read'), adm.pagesList);
 a.get('/pages/:id', requirePerm('read'), idParam, adm.pageGet);
+a.post('/pages/reorder', structural, R.reorder('pages'));
 a.post('/pages', structural, adm.pageCreate);
 a.put('/pages/:id', structural, idParam, adm.pageUpdate);
 a.delete('/pages/:id', structural, idParam, adm.pageDelete);
@@ -135,6 +138,7 @@ a.delete('/subscribers/:id', requirePerm('manage_settings'), idParam, adm.subscr
 const userSchema = { name: { type: 'string', max: 120, required: true }, email: { type: 'email', required: true }, phone: { type: 'string', max: 30 }, role_id: { type: 'int', required: true }, is_active: { type: 'bool' }, password: { type: 'string', raw: true, max: 200 } };
 a.get('/roles', requirePerm('manage_users'), adm.rolesList);
 a.get('/users', requirePerm('manage_users'), adm.usersList);
+a.get('/users/:id', requirePerm('manage_users'), idParam, adm.userGet);
 a.post('/users', requirePerm('manage_users'), validate(userSchema), adm.userCreate);
 a.put('/users/:id', requirePerm('manage_users'), idParam, validate(userSchema, { partial: true }), adm.userUpdate);
 a.delete('/users/:id', requirePerm('manage_users'), idParam, adm.userDelete);
@@ -146,6 +150,15 @@ a.put('/reporters/:id', requirePerm('manage_users'), idParam, validate(repSchema
 a.delete('/reporters/:id', requirePerm('manage_users'), idParam, adm.reporterDelete);
 
 // settings, seo, logs
+// backups (daily / weekly / monthly + on-demand)
+const bk = require('../controllers/backups');
+a.get('/backups', requirePerm('manage_settings'), bk.overview);
+a.put('/backups/settings', requirePerm('manage_settings'), bk.saveSettings);
+a.post('/backups/run', requirePerm('manage_settings'), bk.runNow);
+a.get('/backups/file/:kind/:name', requirePerm('manage_settings'), bk.download);
+a.delete('/backups/file/:kind/:name', requirePerm('manage_settings'), bk.remove);
+a.post('/backups/restore/:kind/:name', requirePerm('manage_settings'), bk.restore);
+
 a.get('/settings', requirePerm('manage_settings'), R.settingsGet);
 a.put('/settings', requirePerm('manage_settings'), R.settingsPut);
 a.get('/seo', requirePerm('manage_settings'), R.seoGet);

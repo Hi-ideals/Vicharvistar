@@ -16,7 +16,8 @@ function listSelect(lang) {
             IF(t.id IS NULL, '${o}', '${lang}') AS content_lang,
             c.slug AS category_slug, c.name_kn AS category_name_kn, c.name_en AS category_name_en,
             d.slug AS district_slug, d.name_kn AS district_name_kn, d.name_en AS district_name_en,
-            r.name_kn AS reporter_name_kn, r.name_en AS reporter_name_en
+            r.name_kn AS reporter_name_kn, r.name_en AS reporter_name_en,
+            (SELECT COUNT(*) FROM comments cm WHERE cm.news_id = n.id AND cm.status = 'approved') AS comment_count
           FROM news n
           LEFT JOIN news_translations t ON t.news_id = n.id AND t.lang = '${lang}'
           LEFT JOIN news_translations t2 ON t2.news_id = n.id AND t2.lang = '${o}'

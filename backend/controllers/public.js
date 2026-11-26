@@ -8,8 +8,12 @@ const { plain } = require('../utils/sanitize');
 exports.settings = asyncHandler(async (_req, res) => res.json({ data: await settings.publicSettings() }));
 
 exports.navigation = asyncHandler(async (_req, res) => {
-  const [rows] = await pool.query('SELECT id, label_kn, label_en, link_type, target_slug, custom_url FROM navigation_items WHERE is_active = 1 ORDER BY sort_order, id');
-  res.json({ data: rows });
+  const [rows] = await pool.query('SELECT id, parent_id, label_kn, label_en, link_type, target_slug, custom_url FROM navigation_items WHERE is_active = 1 ORDER BY sort_order, id');
+  const top = rows.filter((r) => !r.parent_id).map((r) => ({ ...r, children: [] }));
+  const byId = new Map(top.map((r) => [r.id, r]));
+  for (const r of rows) if (r.parent_id && byId.has(r.parent_id)) byId.get(r.parent_id).children.push(r);
+  // A group with no visible children and no link of its own would be a dead menu entry, so hide it.
+  res.json({ data: top.filter((r) => r.children.length || r.link_type !== 'custom' || r.custom_url) });
 });
 
 exports.categories = asyncHandler(async (_req, res) => {
@@ -40,6 +44,15 @@ exports.ads = asyncHandler(async (req, res) => {
   if (req.query.position) { where.push('position = ?'); args.push(req.query.position); }
   const [rows] = await pool.query(`SELECT id, title, position, desktop_image, mobile_image, link_url, html_code FROM advertisements WHERE ${where.join(' AND ')} ORDER BY sort_order, id`, args);
   res.json({ data: rows });
+});
+// Event popups: active, inside their date window, for the requested page type (home / other).
+exports.popups = asyncHandler(async (req, res) => {
+  const page = req.query.page === 'home' ? 'home' : 'other';
+  const [rows] = await pool.query(`SELECT id, media_type, image, youtube_url, video_url, heading_kn, heading_en, body_kn, body_en, button_label_kn, button_label_en, button_url, show_on, frequency, delay_seconds, popup_width, image_height, image_fit,
+      UNIX_TIMESTAMP(updated_at) AS version FROM popups
+    WHERE is_active = 1 AND (start_date IS NULL OR start_date <= UTC_TIMESTAMP()) AND (end_date IS NULL OR end_date >= UTC_TIMESTAMP()) AND show_on IN ('all', ?)
+    ORDER BY sort_order, id DESC LIMIT 1`, [page]);
+  res.set('Cache-Control', 'public, max-age=60').json({ data: rows });
 });
 const ipHash = (req) => crypto.createHash('sha256').update(String(req.ip)).digest('hex');
 exports.adImpression = asyncHandler(async (req, res) => {

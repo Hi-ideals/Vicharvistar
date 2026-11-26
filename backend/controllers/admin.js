@@ -119,6 +119,12 @@ async function assertCanAssignRole(actor, roleId) {
   if (role.slug === 'super_admin' && actor.role !== 'super_admin') throw new ApiError(403, 'Only a Super Admin can assign the Super Admin role');
   return role;
 }
+exports.userGet = asyncHandler(async (req, res) => {
+  const [[u]] = await pool.query(`SELECT u.id, u.name, u.email, u.phone, u.is_active, u.last_login_at, u.created_at, r.id role_id, r.slug role, r.name role_name
+    FROM users u JOIN roles r ON r.id = u.role_id WHERE u.id = ?`, [req.id]);
+  if (!u) throw new ApiError(404, 'User not found');
+  res.json({ data: u });
+});
 exports.userCreate = asyncHandler(async (req, res) => {
   const b = req.valid;
   await assertCanAssignRole(req.user, b.role_id);
