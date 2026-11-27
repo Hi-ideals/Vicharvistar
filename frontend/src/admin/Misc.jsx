@@ -90,8 +90,29 @@ const GROUPS = [
   ['Analytics & search console', [['google_analytics_id', 'Google Analytics 4 ID (G-XXXXXXX)'], ['search_console_verification', 'Search Console verification token']]],
   ['Advertising & comments', [['ads_enabled', 'Show advertisements', 'bool'], ['comments_enabled', 'Enable comments', 'bool']]],
   ['Email (newsletter sender)', [['smtp_host', 'SMTP host'], ['smtp_port', 'SMTP port'], ['smtp_user', 'SMTP user'], ['smtp_from', 'From address']]],
+  ['Background music (public site)', [['bg_music_enabled', 'Play background music on the website', 'bool'], ['bg_music_url', 'MP3 file', 'audio'], ['bg_music_volume', 'Volume', 'range']]],
   ['Maintenance', [['maintenance_mode', 'Maintenance mode — public site shows a notice; admin keeps working', 'bool']]],
 ];
+
+/* One MP3 for the public site's background music. The file is uploaded at once; it only goes live after "Save settings". */
+function MusicField({ value, onChange }) {
+  const [busy, setBusy] = useState(false);
+  const pick = async (e) => {
+    const file = e.target.files && e.target.files[0]; e.target.value = ''; if (!file) return;
+    if (!/\.mp3$/i.test(file.name)) { toast('Please choose an .mp3 file', 'err'); return; }
+    const fd = new FormData(); fd.append('file', file); setBusy(true);
+    try { const r = await api.post('/admin/music/upload', fd); onChange(r.data.data.url); toast('Uploaded. Click "Save settings" to apply.'); } catch (err) { toastErr(err); } finally { setBusy(false); }
+  };
+  return (
+    <Field label="MP3 file (max 15 MB)">
+      {value ? <audio controls preload="none" src={mediaUrl(value)} style={{ width: '100%' }} /> : <div className="small text-muted mb-1">No music uploaded yet.</div>}
+      <div className="d-flex gap-2 mt-2 flex-wrap">
+        <label className="btn btn-sm btn-outline-secondary mb-0">{busy ? 'Uploading…' : value ? 'Replace MP3' : 'Upload MP3'}<input type="file" accept=".mp3,audio/mpeg" hidden disabled={busy} onChange={pick} /></label>
+        {value && <button type="button" className="btn btn-sm btn-outline-danger" onClick={() => onChange('')}>Remove</button>}
+      </div>
+    </Field>
+  );
+}
 
 export function SiteSettings() {
   const qc = useQueryClient(); const [f, setF] = useState(null); const [busy, setBusy] = useState(false);
@@ -109,6 +130,8 @@ export function SiteSettings() {
       <div style={{ background: '#fff', border: '1px solid #e3e6ec', borderRadius: 8, padding: 12, overflow: 'auto' }}><img src={mediaUrl(f.logo)} alt="" style={{ height: `${Math.min(300, Math.max(20, Number(f.logo_height) || 56))}px`, width: f.logo_width ? `${Math.min(800, Number(f.logo_width))}px` : 'auto', objectFit: 'contain', display: 'block' }} /></div></div>}
     <div className="row g-3">{GROUPS.map(([g, items]) => <div className="col-lg-6" key={g}><div className="panel h-100"><h5>{g}</h5>
       {items.map(([k, label, type]) => type === 'bool' ? <div key={k} className="form-check form-switch mb-2"><input className="form-check-input" type="checkbox" id={k} checked={f[k] === '1'} onChange={(e) => set(k, e.target.checked ? '1' : '0')} /><label className="form-check-label" htmlFor={k}>{label}</label></div>
+        : type === 'audio' ? <MusicField key={k} value={f[k]} onChange={(v) => set(k, v)} />
+        : type === 'range' ? <Field key={k} label={`${label}: ${f[k] === undefined || f[k] === '' ? 40 : f[k]}%`}><input type="range" className="form-range" min="0" max="100" step="5" value={f[k] === undefined || f[k] === '' ? 40 : f[k]} onChange={(e) => set(k, e.target.value)} /></Field>
         : type === 'image' ? <ImageField key={k} label={label} value={f[k]} onChange={(v) => set(k, v)} />
         : type === 'number' ? <Field key={k} label={label}><div className="d-flex gap-2 align-items-center"><input className="form-control" type="number" inputMode="numeric" min={20} max={k === 'logo_width' ? 800 : 300} placeholder={k === 'logo_width' ? 'auto' : ''} style={{ maxWidth: 140 }} value={f[k] ?? ''} onChange={(e) => set(k, e.target.value)} /><span className="text-muted small">px</span>
           {k === 'logo_height' && <button type="button" className="btn btn-sm btn-outline-secondary" onClick={() => setF({ ...f, logo_height: '56', logo_width: '' })}>Reset size</button>}</div></Field>

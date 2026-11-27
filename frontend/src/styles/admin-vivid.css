@@ -1,0 +1,84 @@
+/* Vivid theme for the admin panel: gradients + slightly larger type.
+   Imported LAST in admin/AdminLayout.jsx. To undo, remove that import line. */
+body.admin {
+  --a1: #c8102e; --a2: #e0357a; --a3: #6d28d9;
+  --agrad: linear-gradient(120deg, var(--a1) 0%, var(--a2) 55%, var(--a3) 100%);
+  --agrad-v: linear-gradient(180deg, #e0357a 0%, #c8102e 55%, #8f0b2a 100%);
+  font-size: 1.02rem;
+  background:
+    radial-gradient(900px 420px at 10% -100px, rgba(224, 53, 122, .16), transparent 65%),
+    radial-gradient(900px 420px at 95% -80px, rgba(109, 40, 217, .14), transparent 65%),
+    linear-gradient(180deg, #f8f1f9 0%, #eceff8 380px, #e9edf6 100%);
+  background-attachment: fixed;
+}
+
+/* sidebar */
+body.admin .adm-side { background: linear-gradient(185deg, #1a1040 0%, #3d1166 48%, #7a1238 100%); }
+body.admin .adm-side .brand { font-size: 1.3rem; }
+body.admin .adm-side .brand span { color: #ffd166; }
+body.admin .adm-side h6 { font-size: .74rem; color: #c9b8ea; letter-spacing: .12em; }
+body.admin .adm-side a.nav-i { font-size: 1rem; padding: 9px 12px; color: #ece6f7; }
+body.admin .adm-side a.nav-i:hover { background: rgba(255, 255, 255, .14); color: #fff; }
+body.admin .adm-side a.nav-i.active { background: linear-gradient(135deg, #ffd166, #f2a31b); color: #2a1a02; font-weight: 700; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .6), 0 8px 16px -6px rgba(242, 163, 27, .7); }
+
+/* top bar */
+body.admin .adm-top { background: linear-gradient(90deg, #ffffff 0%, #fff1f6 55%, #f3ecff 100%); border-bottom: 3px solid transparent; border-image: var(--agrad) 1; padding: 12px 24px; font-size: 1rem; }
+
+/* page + panels */
+body.admin .adm-body { padding: 26px; }
+body.admin .adm-body h1, body.admin .adm-body h2, body.admin .adm-body h3, body.admin .adm-body h4 {
+  background: none; color: #14171c; -webkit-text-fill-color: #14171c; font-weight: 800;
+}
+body.admin .adm-body h4 { font-size: 1.6rem; } body.admin .adm-body h3 { font-size: 1.8rem; }
+body.admin .panel { background: linear-gradient(180deg, #fff 0%, #fdf8fc 100%); }
+body.admin .panel > h5 { font-size: 1.1rem; }
+body.admin .panel > h5::before { background: var(--agrad-v); }
+body.admin .stat .n { font-size: 2.1rem; } body.admin .stat .l { font-size: .84rem; }
+
+/* tables */
+body.admin .table { font-size: 1rem; }
+body.admin .table thead { background: linear-gradient(90deg, #3d1166 0%, #7a1a6e 55%, #c8102e 100%); }
+body.admin .table th, body.admin .table thead th { font-size: .84rem; color: #fff; background: transparent !important; box-shadow: none; border-bottom: 0; letter-spacing: .06em; }
+body.admin .table-hover > tbody > tr:hover > * { background: linear-gradient(90deg, rgba(200, 16, 46, .05), rgba(109, 40, 217, .06)); }
+body.admin .st { font-size: .78rem; padding: 4px 10px; }
+
+/* buttons */
+body.admin .btn { font-size: 1rem; }
+body.admin .btn-danger, body.admin .btn-primary { background: var(--agrad); color: #fff; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .35), 0 10px 18px -6px rgba(200, 16, 46, .55); }
+body.admin .btn-dark { background: linear-gradient(135deg, #3d1166, #1a1040); }
+body.admin .btn-sm { font-size: .9rem; }
+body.admin .btn-danger:hover, body.admin .btn-primary:hover { filter: brightness(1.08); }
+body.admin .btn-outline-secondary:hover, body.admin .btn-outline-dark:hover { background: linear-gradient(135deg, rgba(200, 16, 46, .08), rgba(109, 40, 217, .1)); }
+
+/* forms */
+body.admin .form-control, body.admin .form-select { font-size: 1.02rem; }
+body.admin .form-label, body.admin label { font-size: .96rem; font-weight: 600; }
+body.admin .form-control:focus, body.admin .form-select:focus { border-color: var(--a2); box-shadow: var(--sunk), 0 0 0 3px rgba(224, 53, 122, .22); }
+body.admin .form-check-input:checked { background-color: var(--a2); border-color: var(--a2); }
+body.admin .lang-tabs .nav-link { font-size: 1rem; }
+body.admin .lang-tabs .nav-link.active { background: var(--agrad); color: #fff; border-color: transparent; }
+
+/* modals, charts, pager */
+body.admin .modal-card .mh { background: linear-gradient(90deg, #fbeaf2, #efe8fb); font-size: 1.1rem; font-weight: 700; }
+body.admin .chart .bar, body.admin .vc-line { background: var(--agrad-v); }
+body.admin .adm-pager .page-item.active .page-link { background: var(--agrad); border-color: transparent; }
+body.admin .toast-i { border-left-color: var(--a2); font-size: 1rem; }
+
+@media (max-width: 768px) {
+  body.admin { font-size: 1rem; }
+  body.admin .adm-body { padding: 12px; }
+  body.admin .adm-body h4 { font-size: 1.35rem; }
+}
+
+/* ---- sidebar icons: line icons on gradient tiles ---- */
+body.admin .adm-side a.nav-i { gap: 12px; }
+body.admin .adm-side .nav-ico { flex: none; width: 34px; height: 34px; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; color: #fff; background: linear-gradient(135deg, rgba(255, 255, 255, .22), rgba(255, 255, 255, .08)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .25); transition: transform .15s, background .15s; }
+body.admin .adm-side a.nav-i:hover .nav-ico { transform: scale(1.08) rotate(-4deg); background: linear-gradient(135deg, #e0357a, #6d28d9); }
+body.admin .adm-side a.nav-i.active .nav-ico { background: linear-gradient(135deg, #c8102e, #6d28d9); color: #fff; box-shadow: 0 4px 10px -2px rgba(109, 40, 217, .6), inset 0 1px 0 rgba(255, 255, 255, .35); }
+body.admin .adm-side .ico-svg { display: block; }
+
+/* ---- sidebar brand: uploaded logo on a soft white card ---- */
+body.admin .adm-side .brand { padding: 4px 6px 12px; text-align: center; }
+body.admin .adm-side .brand-logo { display: flex; align-items: center; justify-content: center; background: rgba(255, 255, 255, .96); border-radius: 14px; padding: 8px 12px; box-shadow: 0 8px 18px -6px rgba(0, 0, 0, .45), inset 0 1px 0 #fff; }
+body.admin .adm-side .brand-logo img { display: block; max-width: 100%; max-height: 56px; width: auto; height: auto; object-fit: contain; }
+body.admin .adm-side .brand-sub { display: block; margin-top: 8px; font-size: .72rem; font-weight: 600; letter-spacing: .16em; text-transform: uppercase; color: #ffd166; }

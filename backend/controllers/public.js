@@ -55,6 +55,12 @@ exports.popups = asyncHandler(async (req, res) => {
   res.set('Cache-Control', 'public, max-age=60').json({ data: rows });
 });
 const ipHash = (req) => crypto.createHash('sha256').update(String(req.ip)).digest('hex');
+// Site visitor counter: one row per visitor (hashed IP) per day. Returns today's and all-time unique visitors.
+exports.visit = asyncHandler(async (req, res) => {
+  await pool.query('INSERT IGNORE INTO site_visitors (visit_date, ip_hash) VALUES (CURDATE(), ?)', [ipHash(req)]);
+  const [[r]] = await pool.query('SELECT (SELECT COUNT(*) FROM site_visitors WHERE visit_date = CURDATE()) AS today, (SELECT COUNT(DISTINCT ip_hash) FROM site_visitors) AS total');
+  res.set('Cache-Control', 'no-store').json({ data: { today: Number(r.today), total: Number(r.total) } });
+});
 exports.adImpression = asyncHandler(async (req, res) => {
   const id = Number(req.params.id);
   const device = req.query.device === 'mobile' ? 'mobile' : 'desktop';

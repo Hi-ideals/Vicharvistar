@@ -11,6 +11,7 @@ const auth = require('../controllers/auth');
 const news = require('../controllers/news');
 const pub = require('../controllers/public');
 const media = require('../controllers/media');
+const music = require('../controllers/music');
 const adm = require('../controllers/admin');
 const R = require('../controllers/resources');
 
@@ -47,6 +48,7 @@ pubRouter.get('/news/ticker', news.ticker);
 pubRouter.get('/news/suggest', news.suggest);
 pubRouter.get('/news/:slug', news.publicOne);
 pubRouter.post('/news/:slug/view', trackLimiter, news.registerView);
+pubRouter.post('/visit', trackLimiter, pub.visit);
 pubRouter.get('/news/:slug/comments', pub.comments);
 pubRouter.post('/news/:slug/comments', publicWriteLimiter, validate({ author_name: { type: 'string', max: 120, required: true }, author_email: { type: 'email' }, body: { type: 'string', max: 2000, required: true } }), pub.addComment);
 pubRouter.get('/advertisements', pub.ads);
@@ -159,6 +161,7 @@ a.get('/backups/file/:kind/:name', requirePerm('manage_settings'), bk.download);
 a.delete('/backups/file/:kind/:name', requirePerm('manage_settings'), bk.remove);
 a.post('/backups/restore/:kind/:name', requirePerm('manage_settings'), bk.restore);
 
+a.post('/music/upload', requirePerm('manage_settings'), music.parse, music.upload);
 a.get('/settings', requirePerm('manage_settings'), R.settingsGet);
 a.put('/settings', requirePerm('manage_settings'), R.settingsPut);
 a.get('/seo', requirePerm('manage_settings'), R.seoGet);

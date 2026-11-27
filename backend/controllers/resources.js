@@ -125,6 +125,8 @@ exports.settingsPut = asyncHandler(async (req, res) => {
     if (k === 'logo_height' && !/^\d{2,3}$/.test(val)) throw new ApiError(422, 'Validation failed', { [k]: 'Enter a whole number of pixels between 20 and 300' });
     if (k === 'logo_height' && (Number(val) < 20 || Number(val) > 300)) throw new ApiError(422, 'Validation failed', { [k]: 'Logo height must be between 20 and 300 px' });
     if (k === 'logo_width' && val && (!/^\d{2,3}$/.test(val) || Number(val) < 20 || Number(val) > 800)) throw new ApiError(422, 'Validation failed', { [k]: 'Logo width must be empty (automatic) or between 20 and 800 px' });
+    if (k === 'bg_music_url' && val && !/^(https?:\/\/|\/uploads\/)/.test(val)) throw new ApiError(422, 'Validation failed', { [k]: 'Must be an uploaded MP3 or http(s) URL' });
+    if (k === 'bg_music_volume' && (!/^\d{1,3}$/.test(val) || Number(val) > 100)) throw new ApiError(422, 'Validation failed', { [k]: 'Volume must be 0 to 100' });
     if (k === 'ad_display') {
       let o; try { o = JSON.parse(val); } catch { o = null; }
       const POS = ['header', 'home_banner', 'sidebar', 'between_news', 'article', 'footer', 'mobile'];

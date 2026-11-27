@@ -3,12 +3,14 @@ import { Outlet, Navigate, useParams, useLocation } from 'react-router-dom';
 import { Header, Ticker, Footer } from '../components/Chrome';
 import ScrollTop from '../components/ScrollTop';
 import Popup from '../components/Popup';
+import MusicPlayer from '../components/MusicPlayer';
 import AdSlot from '../components/AdSlot';
 import GoogleAnalytics from '../components/GoogleAnalytics';
 import { useFavicon, useLang, useSettings, useTilt } from '../hooks';
 import { t } from '../utils/i18n';
 import '../styles/public.css';
 import '../styles/public-3d.css';
+import '../styles/public-vivid.css';
 
 export default function PublicLayout() {
   const { lang } = useParams(); const l = useLang(); const loc = useLocation(); const { data: s } = useSettings();
@@ -28,6 +30,7 @@ export default function PublicLayout() {
       <Footer />
       <ScrollTop />
       <Popup />
+      <MusicPlayer />
       <GoogleAnalytics id={s && s.google_analytics_id} />
     </>
   );

@@ -184,7 +184,7 @@ export function Ticker() {
   const dur = Math.max(25, data.reduce((a, i) => a + i.title.length, 0) * 0.28);
   return (
     <div className="ticker" role="marquee" aria-label={t(lang, 'breaking')}><div className="wrap">
-      <div className="label">{t(lang, 'breaking')}</div>
+      <div className="label">{lang === 'en' ? t(lang, 'breaking') : 'ಬ್ರೇಕಿಂಗ್ ನ್ಯೂಸ್'}</div>
       <div className="track"><div className="move" style={{ '--dur': `${dur}s` }}>
         {data.map((i) => (i.slug ? <Link key={i.id} to={`/${lang}/news/${i.slug}`}>{i.title}</Link> : i.url ? <a key={i.id} href={i.url}>{i.title}</a> : <span key={i.id} style={{ padding: '0 26px' }}>{i.title}</span>))}
       </div></div>
@@ -209,6 +209,20 @@ export function Newsletter({ lang, dark }) {
   );
 }
 
+// Visitor counter shown in the footer. Counts each visitor once per day (server side, hashed IP).
+function VisitorStats({ lang }) {
+  const { data } = useQuery({ queryKey: ['visit'], queryFn: () => api.post('/visit').then((r) => r.data.data), staleTime: Infinity, retry: 0 });
+  
+  const fmt = (n) => (n == null ? '–' : Number(n).toLocaleString('en-IN'));
+  const kn = lang !== 'en';
+  return (
+    <div className="visitors" aria-label={kn ? 'ಸಂದರ್ಶಕರು' : 'Visitors'}>
+      <div className="vis-pill"><span className="vis-ico" aria-hidden>👁</span><span className="vis-n">{fmt(data && data.today)}</span><span className="vis-l">{kn ? 'ಇಂದಿನ ಸಂದರ್ಶಕರು' : 'Visitors today'}</span></div>
+      <div className="vis-pill"><span className="vis-ico" aria-hidden>👥</span><span className="vis-n">{fmt(data && data.total)}</span><span className="vis-l">{kn ? 'ಒಟ್ಟು ಸಂದರ್ಶಕರು' : 'Total visitors'}</span></div>
+    </div>
+  );
+}
+
 export function Footer() {
   const lang = useLang(); const { data: s } = useSettings();
   const { data: pages } = useQuery({ queryKey: ['pages', lang], queryFn: () => api.get('/pages', { params: { lang } }).then((r) => r.data.data), staleTime: 300000 });
@@ -227,7 +241,7 @@ export function Footer() {
           <div><h4>{t(lang, 'category')}</h4><ul>{(cats || []).filter((c) => !c.parent_id).slice(0, 8).map((c) => <li key={c.id}><Link to={`/${lang}/category/${c.slug}`}>{c[`name_${lang}`]}</Link></li>)}</ul></div>
           <div><h4>{t(lang, 'newsletter')}</h4><Newsletter lang={lang} dark /></div>
         </div>
-        <div className="copy">© {new Date().getFullYear()} {s[`site_name_${lang}`]}. {t(lang, 'copyright')}.</div>
+        <div className="copy"><span className="copy-t">© {new Date().getFullYear()} {s[`site_name_${lang}`]}. {t(lang, 'copyright')}.</span><VisitorStats lang={lang} /></div>
       </div>
     </footer>
   );
