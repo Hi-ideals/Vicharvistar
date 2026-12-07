@@ -2,6 +2,9 @@ import { Link } from 'react-router-dom';
 import { mediaUrl } from '../services/api';
 import { pick, timeAgo, fmtDate, t } from '../utils/i18n';
 
+// A news item with no featured image but a YouTube link shows the video's own thumbnail.
+const ytId = (u) => { const m = String(u || '').match(/(?:youtube(?:-nocookie)?\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/|live\/)|youtu\.be\/)([\w-]{11})/); return m ? m[1] : null; };
+export const imgOf = (it) => (it && (it.featured_image || (ytId(it.video_url) ? `https://i.ytimg.com/vi/${ytId(it.video_url)}/hqdefault.jpg` : null))) || null;
 export const thumbOf = (u) => (u && /^\/uploads\/.+\.webp$/.test(u) && !u.endsWith('-thumb.webp') ? u.replace(/\.webp$/, '-thumb.webp') : u);
 
 export function Thumb({ src, alt = '', title = '', thumb = true, eager = false, children }) {
@@ -37,7 +40,7 @@ export function NewsCard({ item, lang, big = false, showSummary = true, showCat 
   return (
     <article className={`card ${big ? 'big' : ''}`}>
       <Link to={href(lang, item.slug)} aria-label={item.title}>
-        <Thumb src={item.featured_image} title={item.title} alt={item.image_caption || item.title} thumb={!big} eager={big}>
+        <Thumb src={imgOf(item)} title={item.title} alt={item.image_caption || item.title} thumb={!big} eager={big}>
           {showCat && cat && <span className="tagpill">{cat}</span>}
         </Thumb>
         <h3 className="headline">{item.title}</h3>
@@ -52,7 +55,7 @@ export function NewsCard({ item, lang, big = false, showSummary = true, showCat 
 export function RowCard({ item, lang }) {
   return (
     <Link to={href(lang, item.slug)} className="row-card">
-      {item.featured_image !== undefined && <Thumb src={item.featured_image} title={item.title} alt={item.title} />}
+      {item.featured_image !== undefined && <Thumb src={imgOf(item)} title={item.title} alt={item.title} />}
       <div><h3 className="headline">{item.title}</h3><div className="meta"><span>{timeAgo(item.published_at, lang)}</span></div></div>
     </Link>
   );

@@ -5,7 +5,7 @@ import api, { mediaUrl } from '../services/api';
 import { useLang, useSeo, useSettings } from '../hooks';
 import { pick, t, fmtDate, timeAgo } from '../utils/i18n';
 import { parseTheme } from '../utils/theme';
-import { ByLine, NewsCard, RowCard, NumberRow, CardSkeleton, Thumb, href } from '../components/NewsCard';
+import { ByLine, NewsCard, RowCard, NumberRow, CardSkeleton, Thumb, href, imgOf } from '../components/NewsCard';
 import SocialIcon from '../components/SocialIcon';
 import AdSlot from '../components/AdSlot';
 import { Newsletter } from '../components/Chrome';
@@ -87,7 +87,7 @@ function Over({ item, lang, size = 'md', className = '' }) {
   const cat = pick({ n_kn: item.category_name_kn, n_en: item.category_name_en }, 'n', lang);
   return (
     <Link to={href(lang, item.slug)} className={`ov ov-${size} ${className}`} aria-label={item.title}>
-      <Thumb src={item.featured_image} title={item.title} alt={item.image_caption || item.title} thumb={size === 'sm'} eager={size === 'xl'} />
+      <Thumb src={imgOf(item)} title={item.title} alt={item.image_caption || item.title} thumb={size === 'sm'} eager={size === 'xl'} />
       <div className="ov-t">{cat && <span className="tagpill">{cat}</span>}<h3 className="headline">{item.title}</h3><span className="ov-m">{timeAgo(item.published_at, lang)}</span></div>
     </Link>
   );
@@ -175,7 +175,7 @@ function BlogHome({ data, lang }) {
       <Head title={t(lang, 'latest_updates')} to={`/${lang}/latest`} lang={lang} />
       {feed.map((i, k) => (
         <article className="blog-item" key={i.id}>
-          <Link to={href(lang, i.slug)} aria-label={i.title}><Thumb src={i.featured_image} title={i.title} alt={i.image_caption || i.title} eager={k === 0} /></Link>
+          <Link to={href(lang, i.slug)} aria-label={i.title}><Thumb src={imgOf(i)} title={i.title} alt={i.image_caption || i.title} eager={k === 0} /></Link>
           <div>
             <div className="meta">{pick({ n_kn: i.category_name_kn, n_en: i.category_name_en }, 'n', lang) && <span className="tagpill">{pick({ n_kn: i.category_name_kn, n_en: i.category_name_en }, 'n', lang)}</span>}</div>
             <Link to={href(lang, i.slug)}><h3 className="headline">{i.title}</h3></Link>

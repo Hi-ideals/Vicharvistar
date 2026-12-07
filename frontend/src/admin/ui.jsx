@@ -127,13 +127,23 @@ export function MediaPicker({ onClose, onSelect, type, multiple = false }) {
   );
 }
 
+// Preview for an image, a YouTube link (its thumbnail) or an uploaded video (first frame).
+const YT_RE = /(?:youtube(?:-nocookie)?\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/|live\/)|youtu\.be\/)([\w-]{11})/;
+function FieldPreview({ value }) {
+  const st = { width: 84, height: 60, objectFit: 'cover' };
+  const yt = String(value).match(YT_RE);
+  if (yt) return <img className="thumb-sm" style={st} src={`https://i.ytimg.com/vi/${yt[1]}/hqdefault.jpg`} alt="" />;
+  if (/\.(mp4|webm|mov)(\?|$)/i.test(value)) return <video className="thumb-sm" style={st} src={`${mediaUrl(value)}#t=0.5`} muted preload="metadata" playsInline />;
+  return <img className="thumb-sm" style={st} src={mediaUrl(value)} alt="" />;
+}
+
 export function ImageField({ label, value, onChange, hint, type = 'image' }) {
   const [open, setOpen] = useState(false);
   return (
     <div className="mb-3">
       {label && <label className="form-label fw-semibold">{label}</label>}
       <div className="d-flex gap-2 align-items-start">
-        {value ? <img className="thumb-sm" style={{ width: 84, height: 60 }} src={mediaUrl(value)} alt="" /> : <div className="thumb-sm d-flex align-items-center justify-content-center text-muted" style={{ width: 84, height: 60 }}>—</div>}
+        {value ? <FieldPreview value={value} /> : <div className="thumb-sm d-flex align-items-center justify-content-center text-muted" style={{ width: 84, height: 60 }}>—</div>}
         <div className="flex-grow-1">
           <input className="form-control form-control-sm mb-1" placeholder="https://… or choose from library" value={value || ''} onChange={(e) => onChange(e.target.value)} />
           <button type="button" className="btn btn-sm btn-outline-secondary me-1" onClick={() => setOpen(true)}>Choose from library</button>

@@ -39,7 +39,7 @@ export default function NewsList() {
         <tbody>
           {(data ? data.data : []).map((n) => (
             <tr key={n.id}>
-              <td style={{ width: 64 }}>{n.featured_image ? <img className="thumb-sm" src={mediaUrl(n.featured_image)} alt="" /> : <div className="thumb-sm" />}</td>
+              <td style={{ width: 64 }}>{(() => { const yt = String(n.video_url || '').match(/(?:youtube(?:-nocookie)?\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/|live\/)|youtu\.be\/)([\w-]{11})/); const src = n.featured_image ? mediaUrl(n.featured_image) : yt ? `https://i.ytimg.com/vi/${yt[1]}/mqdefault.jpg` : null; return src ? <img className="thumb-sm" src={src} alt="" /> : <div className="thumb-sm" />; })()}</td>
               <td style={{ maxWidth: 380 }}><Link to={`/admin/news/${n.id}`} className="fw-semibold text-decoration-none">{n.title_kn || n.title_en}</Link>{n.title_kn && n.title_en && <div className="small text-muted">{n.title_en}</div>}<div className="small text-muted">{n.created_by_name}{n.reporter_name_en && ` · reporter: ${n.reporter_name_en}`}</div></td>
               <td className="small">{n.category_name_en || '—'}<br /><span className="text-muted">{n.district_name_en || ''}</span></td>
               <td><StatusBadge s={n.status} />{n.status === 'scheduled' && <div className="small text-muted">{dt(n.scheduled_at)}</div>}</td>

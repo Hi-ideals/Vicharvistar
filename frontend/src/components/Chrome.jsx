@@ -168,7 +168,7 @@ export function Header() {
           {showImg && <img src={mediaUrl(s.logo)} alt={showText ? '' : name} style={{ '--logo-h': `${Number(s.logo_height) || 56}px`, '--logo-w': Number(s.logo_width) ? `${Number(s.logo_width)}px` : 'auto' }} />}
           {showText && <span><span className="name">{name}</span>{tag && <span className="tag">{tag}</span>}</span>}
         </Link>
-        <div className="mast-side end"><SearchBox lang={lang} /></div>
+        <div className="mast-side end">{(!s || s.show_search !== '0') && <SearchBox lang={lang} />}</div>
       </div></div>
       <nav className="mainnav" aria-label="Main"><div className="wrap"><button type="button" className={`burger${mOpen ? ' open' : ''}`} aria-label="Menu" aria-expanded={mOpen} aria-controls="mobile-menu" onClick={() => setMOpen(!mOpen)}><span /><span /><span /></button><span className="burger-label">{mOpen ? (lang === 'kn' ? 'ಮುಚ್ಚಿ' : 'Close') : (lang === 'kn' ? 'ಮೆನು' : 'Menu')}</span><div className="mnav-search"><SearchBox lang={lang} /></div><div className="navlist">
         {(nav || []).map((n) => (n.children && n.children.length ? <NavGroup key={n.id} n={n} lang={lang} /> : <NavLeaf key={n.id} n={n} lang={lang} />))}

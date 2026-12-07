@@ -93,7 +93,7 @@ exports.ticker = asyncHandler(async (req, res) => {
 
 /* ---------------------------- admin ---------------------------- */
 const adminSelect = `SELECT n.id, n.slug, n.status, n.is_featured, n.is_breaking, n.is_trending, n.is_editors_pick, n.priority, n.views,
-  n.published_at, n.scheduled_at, n.created_at, n.updated_at, n.featured_image, n.created_by,
+  n.published_at, n.scheduled_at, n.created_at, n.updated_at, n.featured_image, n.video_url, n.created_by,
   (SELECT title FROM news_translations WHERE news_id = n.id AND lang='kn') AS title_kn,
   (SELECT title FROM news_translations WHERE news_id = n.id AND lang='en') AS title_en,
   c.name_kn AS category_name_kn, c.name_en AS category_name_en, d.name_en AS district_name_en, d.name_kn AS district_name_kn,

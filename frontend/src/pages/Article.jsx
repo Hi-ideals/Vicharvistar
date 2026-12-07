@@ -69,10 +69,10 @@ export default function Article() {
           </div>
         </div>
         {n.featured_image && <figure className="lead"><img src={mediaUrl(n.featured_image)} alt={n.image_caption || n.title} fetchPriority="high" />{(n.image_caption || n.image_credit) && <figcaption>{n.image_caption}{n.image_credit && ` — ${n.image_credit}`}</figcaption>}</figure>}
-        {n.video_url && <div className="player" style={{ marginBottom: 18 }}>{/youtube\.com|youtu\.be/.test(n.video_url) ? <iframe title={n.title} src={`https://www.youtube-nocookie.com/embed/${(n.video_url.match(/(?:v=|youtu\.be\/|embed\/)([\w-]{11})/) || [])[1]}`} allowFullScreen /> : <video controls src={mediaUrl(n.video_url)} />}</div>}
+        {n.video_url && <div className="player" style={{ marginBottom: 18 }}>{/youtube\.com|youtu\.be/.test(n.video_url) ? <iframe title={n.title} src={`https://www.youtube-nocookie.com/embed/${(n.video_url.match(/(?:v=|youtu\.be\/|embed\/)([\w-]{11})/) || [])[1]}`} allowFullScreen  referrerPolicy="strict-origin-when-cross-origin" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" /> : <video controls src={mediaUrl(n.video_url)} />}</div>}
         <AdSlot position="article" />
         {/* Content is sanitised server-side (sanitize-html allow-list) before it is stored. */}
-        <div className="body" dangerouslySetInnerHTML={{ __html: n.content }} />
+        <div className="body" dangerouslySetInnerHTML={{ __html: String(n.content || '').replace(/<iframe(?![^>]*referrerpolicy)/gi, '<iframe referrerpolicy="strict-origin-when-cross-origin"') }} />
         {n.tags.length > 0 && <div className="tools noprint" style={{ marginTop: 16 }}><span className="meta">{t(lang, 'tags')}:</span>{n.tags.map((tg) => <Link key={tg.slug} className="chip" to={`/${lang}/search?q=${encodeURIComponent(tg[`name_${lang}`] || tg.name_kn || tg.name_en)}`}>#{tg[`name_${lang}`] || tg.name_kn || tg.name_en}</Link>)}</div>}
         <AdSlot position="article" />
         <div className="prevnext noprint">

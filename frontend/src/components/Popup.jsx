@@ -64,7 +64,7 @@ export default function Popup() {
     <div className="pu-back" onMouseDown={(e) => { if (e.target === e.currentTarget) setOpen(null); }}>
       <div className="pu-card" style={cardW > 0 ? { width: `min(${Math.max(240, cardW)}px, 100%)` } : (yt || vid) ? { width: 'min(720px, 100%)' } : { width: 'fit-content', minWidth: 'min(320px, 100%)', maxWidth: 'min(900px, 100%)' }} role="dialog" aria-modal="true" aria-label={heading || 'Announcement'}>
         <button type="button" className="pu-x" ref={closeBtn} onClick={() => setOpen(null)} aria-label="Close">✕</button>
-        {yt && <div className="pu-video"><iframe title={heading || 'Video'} src={`https://www.youtube-nocookie.com/embed/${yt}?autoplay=1&mute=1&rel=0`} allow="autoplay; encrypted-media; picture-in-picture" allowFullScreen /></div>}
+        {yt && <div className="pu-video"><iframe referrerPolicy="strict-origin-when-cross-origin" title={heading || 'Video'} src={`https://www.youtube-nocookie.com/embed/${yt}?autoplay=1&mute=1&rel=0`} allow="autoplay; encrypted-media; picture-in-picture" allowFullScreen /></div>}
         {vid && <div className="pu-video"><video controls autoPlay muted playsInline preload="metadata" poster={open.image ? mediaUrl(open.image) : undefined} src={mediaUrl(vid)} /></div>}
         {!yt && !vid && open.image && <div className={`pu-img ${imgH ? 'fixed' : ''}`} style={imgH ? { height: `min(${imgH}px, 62vh)` } : undefined}><img src={mediaUrl(open.image)} alt={heading || ''} style={imgH ? { objectFit: open.image_fit === 'contain' ? 'contain' : 'cover' } : undefined} /></div>}
         {(heading || body || btn) && (

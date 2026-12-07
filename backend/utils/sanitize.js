@@ -8,7 +8,7 @@ const articleOptions = {
   allowedAttributes: {
     a: ['href', 'title', 'target', 'rel'],
     img: ['src', 'alt', 'title', 'width', 'height', 'loading'],
-    iframe: ['src', 'width', 'height', 'allowfullscreen', 'frameborder', 'title'],
+    iframe: ['src', 'width', 'height', 'allowfullscreen', 'frameborder', 'title', 'allow', 'referrerpolicy'],
     video: ['src', 'controls', 'poster', 'width', 'height'],
     source: ['src', 'type'],
     td: ['colspan', 'rowspan'], th: ['colspan', 'rowspan'],
@@ -20,6 +20,7 @@ const articleOptions = {
   allowedSchemesByTag: { img: ['http', 'https'] },
   allowedIframeHostnames: ['www.youtube.com', 'youtube.com', 'www.youtube-nocookie.com'],
   transformTags: {
+    iframe: (tag, attribs) => ({ tagName: 'iframe', attribs: { ...attribs, referrerpolicy: 'strict-origin-when-cross-origin', allow: 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share' } }),
     a: (tag, attribs) => ({ tagName: 'a', attribs: { ...attribs, rel: 'noopener noreferrer nofollow', ...(attribs.target ? { target: '_blank' } : {}) } }),
   },
   exclusiveFilter: (frame) => frame.tag === 'iframe' && !YT.test(frame.attribs.src || ''),

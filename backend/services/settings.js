@@ -2,7 +2,7 @@ const pool = require('../config/db');
 let cache = null; let at = 0;
 const PUBLIC_KEYS = ['site_name_kn', 'site_name_en', 'tagline_kn', 'tagline_en', 'logo', 'favicon', 'contact_email', 'contact_phone', 'contact_address',
   'facebook_url', 'x_url', 'youtube_url', 'instagram_url', 'whatsapp_url', 'epaper_url', 'default_language', 'enabled_languages', 'google_analytics_id',
-  'search_console_verification', 'ticker_enabled', 'ads_enabled', 'maintenance_mode', 'show_login_button', 'show_weather', 'weather_city',
+  'search_console_verification', 'ticker_enabled', 'ads_enabled', 'maintenance_mode', 'show_login_button', 'show_search', 'show_weather', 'weather_city',
   'footer_text_kn', 'footer_text_en', 'comments_enabled', 'show_logo_image', 'show_logo_text', 'logo_height', 'logo_width', 'ad_display', 'bg_music_enabled', 'bg_music_url', 'bg_music_volume', 'theme_config'];
 
 async function all(force = false) {

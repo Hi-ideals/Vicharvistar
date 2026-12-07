@@ -18,6 +18,7 @@ app.disable('x-powered-by');
 app.set('trust proxy', 1); // behind Nginx/Apache; needed for correct client IPs in rate limiting
 
 app.use(helmet({
+  referrerPolicy: { policy: 'strict-origin-when-cross-origin' }, // YouTube embeds fail with Error 153 when no Referer is sent
   crossOriginResourcePolicy: { policy: 'cross-origin' }, // uploads are embedded by the frontend (maybe on another origin in dev)
   contentSecurityPolicy: {
     useDefaults: true,
