@@ -127,6 +127,20 @@ exports.settingsPut = asyncHandler(async (req, res) => {
     if (k === 'logo_width' && val && (!/^\d{2,3}$/.test(val) || Number(val) < 20 || Number(val) > 800)) throw new ApiError(422, 'Validation failed', { [k]: 'Logo width must be empty (automatic) or between 20 and 800 px' });
     if (k === 'bg_music_url' && val && !/^(https?:\/\/|\/uploads\/)/.test(val)) throw new ApiError(422, 'Validation failed', { [k]: 'Must be an uploaded MP3 or http(s) URL' });
     if (k === 'bg_music_volume' && (!/^\d{1,3}$/.test(val) || Number(val) > 100)) throw new ApiError(422, 'Validation failed', { [k]: 'Volume must be 0 to 100' });
+    if (k === 'theme_config' && val) {
+      let o; try { o = JSON.parse(val); } catch { o = null; }
+      const COLORS = ['c1', 'c2', 'c3', 'gold1', 'gold2', 'bg', 'heading', 'nav1', 'nav2', 'nav3', 'foot1', 'foot2', 'foot3'];
+      const RANGES = { scale: [85, 130], lineHeight: [130, 220], width: [1000, 1600], radius: [0, 30] };
+      const ENUMS = { fontBody: ['default', 'serif', 'baloo', 'anek', 'tiro'], fontHead: ['default', 'sans', 'baloo', 'anek', 'tiro'], headWeight: [0, 600, 700, 800], shadow: ['flat', 'soft', 'strong'], spacing: ['compact', 'normal', 'roomy'], sidebar: ['right', 'left'],
+        sNav: ['dark', 'solid', 'light', 'line'], sCard: ['3d', 'flat', 'glass', 'brutal'], sHead: ['gradbar', 'leftbar', 'rule', 'plain'], sTicker: ['gradient', 'solid', 'dark'], sFooter: ['gradient', 'solid', 'light'], sMast: ['tint', 'plain'],
+        homeLayout: ['classic', 'magazine', 'newspaper', 'blog', 'tiles', 'portal'], headerLayout: ['classic', 'left', 'nameplate'], artLayout: ['sidebar', 'wide'],
+        hdrStyle: ['', 'h01', 'h02', 'h03', 'h04', 'h05', 'h06', 'h07', 'h08', 'h09', 'h10', 'h11', 'h12', 'h13', 'h14', 'h15'], ftrStyle: ['', 'f01', 'f02', 'f03', 'f04', 'f05', 'f06', 'f07', 'f08', 'f09', 'f10', 'f11', 'f12', 'f13', 'f14', 'f15'] };
+      const good = (key, v) => (COLORS.includes(key) ? typeof v === 'string' && /^#[0-9a-fA-F]{6}$/.test(v)
+        : RANGES[key] ? Number.isInteger(v) && v >= RANGES[key][0] && v <= RANGES[key][1]
+        : ENUMS[key] ? ENUMS[key].includes(v) : key === 'template' ? typeof v === 'string' && /^[a-z0-9-]{1,20}$/.test(v) : false);
+      const ok = o && typeof o === 'object' && !Array.isArray(o) && Object.entries(o).every(([key, v]) => good(key, v));
+      if (!ok) throw new ApiError(422, 'Validation failed', { [k]: 'Invalid theme settings (check colours, sizes and choices)' });
+    }
     if (k === 'ad_display') {
       let o; try { o = JSON.parse(val); } catch { o = null; }
       const POS = ['header', 'home_banner', 'sidebar', 'between_news', 'article', 'footer', 'mobile'];

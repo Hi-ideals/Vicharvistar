@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import api, { mediaUrl } from '../services/api';
 import { useAuth } from '../store/AuthContext';
-import { Confirm, Field, Modal, Pager, toast, toastErr, useUpload } from './ui';
+import { Confirm, Field, Modal, Pager, toast, toastErr, UploadBar, useUpload } from './ui';
 
 function CropDialog({ media, onClose, onDone }) {
   const imgRef = useRef(null); const [rect, setRect] = useState(null); const [drag, setDrag] = useState(null); const [busy, setBusy] = useState(false);
@@ -35,7 +35,7 @@ export default function MediaLibrary() {
   const { data } = useQuery({ queryKey: ['media', params], queryFn: () => api.get('/admin/media', { params }).then((r) => r.data), placeholderData: (p) => p });
   const folders = useQuery({ queryKey: ['media-folders'], queryFn: () => api.get('/admin/media-folders').then((r) => r.data.data) });
   const refresh = () => { qc.invalidateQueries({ queryKey: ['media'] }); qc.invalidateQueries({ queryKey: ['media-folders'] }); qc.invalidateQueries({ queryKey: ['media-pick'] }); };
-  const [upload, busy] = useUpload(refresh);
+  const [upload, busy, prog] = useUpload(refresh);
   const save = useMutation({ mutationFn: (m) => api.put(`/admin/media/${m.id}`, { alt_text: m.alt_text || null, caption: m.caption || null, folder_id: m.folder_id || null }), onSuccess: () => { toast('Saved'); refresh(); setSel(null); }, onError: toastErr });
   const remove = useMutation({ mutationFn: (id) => api.delete(`/admin/media/${id}`), onSuccess: () => { toast('Deleted'); refresh(); setDel(null); setSel(null); }, onError: toastErr });
   const addFolder = async () => { if (!newFolder.trim()) return; try { await api.post('/admin/media-folders', { name: newFolder.trim() }); setNewFolder(''); refresh(); } catch (e) { toastErr(e); } };
@@ -51,6 +51,7 @@ export default function MediaLibrary() {
       </div>
       <div className="d-flex gap-2 mb-3"><input className="form-control" style={{ maxWidth: 220 }} placeholder="New folder name" value={newFolder} onChange={(e) => setNewFolder(e.target.value)} /><button className="btn btn-outline-secondary" onClick={addFolder}>+ Folder</button>
         {folder && folder !== 'none' && can('delete') && <button className="btn btn-outline-danger" onClick={async () => { try { await api.delete(`/admin/media-folders/${folder}`); setFolder(''); refresh(); } catch (e) { toastErr(e); } }}>Delete this folder</button>}</div>
+      <UploadBar prog={prog} />
       {can('create') && <div className={`dropzone mb-3 ${over ? 'over' : ''}`} onDragOver={(e) => { e.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)} onDrop={(e) => { e.preventDefault(); setOver(false); upload(e.dataTransfer.files, { folder_id: folder && folder !== 'none' ? folder : undefined }); }}>Drag & drop images or videos here. Images are compressed and converted to WebP automatically; video thumbnails are generated.</div>}
       <div className="mgrid">{(data ? data.data : []).map((m) => <div key={m.id} className="mitem" role="button" tabIndex={0} onClick={() => setSel({ ...m })} onKeyDown={(e) => e.key === 'Enter' && setSel({ ...m })}>{m.type === 'video' && <span className="vid">VIDEO</span>}<img src={mediaUrl(m.thumb_url || m.url)} alt={m.alt_text || ''} loading="lazy" /><div className="cap">{m.original_name}</div></div>)}</div>
       {data && !data.data.length && <p className="text-center text-muted my-5">No media found.</p>}

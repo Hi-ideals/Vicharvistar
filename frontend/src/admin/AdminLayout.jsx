@@ -13,7 +13,7 @@ const MENU = [
   ['Overview', [['/admin', 'Dashboard', 'dashboard', 'read', true]]],
   ['Content', [['/admin/news', 'News', 'news', 'read'], ['/admin/breaking', 'Breaking news', 'bolt', 'publish'], ['/admin/categories', 'Categories', 'folder', 'read'], ['/admin/districts', 'Districts', 'pin', 'read'],
     ['/admin/videos', 'Videos', 'video', 'read'], ['/admin/galleries', 'Photo galleries', 'image', 'read'], ['/admin/pages', 'Pages', 'page', 'read'], ['/admin/media', 'Media library', 'library', 'read'], ['/admin/comments', 'Comments', 'comment', 'approve', false, ['approve', 'publish']]]],
-  ['Site', [['/admin/navigation', 'Navigation menu', 'menu', 'publish'], ['/admin/ads', 'Advertisements', 'megaphone', 'manage_ads'], ['/admin/popups', 'Popups', 'popup', 'manage_ads'], ['/admin/seo', 'SEO', 'search', 'manage_settings'], ['/admin/settings', 'Website settings', 'gear', 'manage_settings'], ['/admin/backups', 'Backups', 'backup', 'manage_settings']]],
+  ['Site', [['/admin/navigation', 'Navigation menu', 'menu', 'publish'], ['/admin/ads', 'Advertisements', 'megaphone', 'manage_ads'], ['/admin/popups', 'Popups', 'popup', 'manage_ads'], ['/admin/seo', 'SEO', 'search', 'manage_settings'], ['/admin/settings', 'Website settings', 'gear', 'manage_settings'], ['/admin/theme', 'Theme settings', 'palette', 'manage_settings'], ['/admin/backups', 'Backups', 'backup', 'manage_settings']]],
   ['People', [['/admin/reporters', 'Reporters', 'mic', 'manage_users'], ['/admin/users', 'Users & roles', 'users', 'manage_users'], ['/admin/subscribers', 'Subscribers', 'mail', 'manage_settings'], ['/admin/audit', 'Audit logs', 'log', 'manage_settings']]],
 ];
 
@@ -39,6 +39,7 @@ const ICONS = {
   users: 'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2 20c0-3.3 3.1-6 7-6s7 2.7 7 6M16 4.3a3.5 3.5 0 0 1 0 6.4M18 14.3c2.3.8 4 2.6 4 5.7',
   mail: 'M3 5h18v14H3zM3 6l9 7 9-7',
   log: 'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6',
+  palette: 'M12 3a9 9 0 1 0 0 18c1.1 0 1.5-.8 1.2-1.6-.4-1 .2-2.1 1.4-2.1H17a4 4 0 0 0 4-4c0-5-4-10.3-9-10.3zM7.5 12a1 1 0 1 0 0-2 1 1 0 0 0 0 2zM10 8a1 1 0 1 0 0-2 1 1 0 0 0 0 2zM15 8a1 1 0 1 0 0-2 1 1 0 0 0 0 2z',
   key: 'M14 10a4 4 0 1 0-3.9 4L11 15l2 .5.5 2 2 .5.5 2h3v-3l-5.5-5.5A4 4 0 0 0 14 10zM8 8h.01',
 };
 function Ico({ n }) {

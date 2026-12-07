@@ -49,6 +49,7 @@ export default function App() {
           <Route path="audit" element={<Misc name="audit" />} />
           <Route path="profile" element={<Misc name="profile" />} />
           <Route path="settings" element={<Misc name="settings" />} />
+          <Route path="theme" element={<Misc name="theme" />} />
           <Route path="backups" element={<Misc name="backups" />} />
           <Route path="seo" element={<Misc name="seo" />} />
           <Route path="*" element={<NotFound />} />

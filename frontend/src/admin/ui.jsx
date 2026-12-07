@@ -71,24 +71,41 @@ export function Pager({ meta, onChange, onLimit, sizes = SIZES }) {
 /* ---------- media library picker ---------- */
 export function useUpload(onDone) {
   const [busy, setBusy] = useState(false);
+  const [prog, setProg] = useState(null); // { pct, count, size, done }
   const upload = useCallback(async (files, extra = {}) => {
     if (!files || !files.length) return;
-    setBusy(true);
+    const list = [...files]; const size = list.reduce((a, f) => a + f.size, 0);
+    setBusy(true); setProg({ pct: 0, count: list.length, size, done: false, names: list.map((f) => f.name) });
     try {
-      const fd = new FormData(); [...files].forEach((f) => fd.append('files', f)); Object.entries(extra).forEach(([k, v]) => v != null && fd.append(k, v));
-      const r = await api.post('/admin/media/upload', fd, { timeout: 600000 });
+      const fd = new FormData(); list.forEach((f) => fd.append('files', f)); Object.entries(extra).forEach(([k, v]) => v != null && fd.append(k, v));
+      const r = await api.post('/admin/media/upload', fd, { timeout: 600000, onUploadProgress: (e) => { const total = e.total || size; setProg((p) => ({ ...(p || {}), pct: Math.min(100, Math.round((e.loaded / total) * 100)), done: e.loaded >= total })); } });
+      setProg((p) => ({ ...(p || {}), pct: 100, done: true, ok: true }));
       if (r.data.errors && r.data.errors.length) toast(r.data.errors.map((e) => `${e.file}: ${e.error}`).join('; '), 'err');
       if (r.data.data.length) { toast(`${r.data.data.length} file(s) uploaded`); onDone && onDone(r.data.data); }
-    } catch (e) { toastErr(e); } finally { setBusy(false); }
+      await new Promise((res) => setTimeout(res, 900));
+    } catch (e) { toastErr(e); } finally { setBusy(false); setProg(null); }
   }, [onDone]);
-  return [upload, busy];
+  return [upload, busy, prog];
+}
+
+const fmtSize = (b) => (b >= 1048576 ? `${(b / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(b / 1024))} KB`);
+export function UploadBar({ prog }) {
+  if (!prog) return null;
+  const processing = prog.done && !prog.ok;
+  return (
+    <div className="upbar" role="progressbar" aria-valuenow={prog.pct} aria-valuemin="0" aria-valuemax="100">
+      <div className="upbar-top"><span><b>{prog.ok ? '✓ Upload complete' : processing ? 'Processing images…' : 'Uploading…'}</b> {prog.count} file{prog.count > 1 ? 's' : ''} · {fmtSize(prog.size)}</span><b>{prog.ok ? 100 : prog.pct}%</b></div>
+      <div className="upbar-track"><div className={`upbar-fill ${processing ? 'busy' : ''} ${prog.ok ? 'ok' : ''}`} style={{ width: `${prog.ok ? 100 : prog.pct}%` }} /></div>
+      {prog.names && <div className="upbar-names">{prog.names.slice(0, 3).join(', ')}{prog.names.length > 3 ? ` +${prog.names.length - 3} more` : ''}</div>}
+    </div>
+  );
 }
 
 export function MediaPicker({ onClose, onSelect, type, multiple = false }) {
   const [q, setQ] = useState(''); const [page, setPage] = useState(1); const [sel, setSel] = useState([]); const [t, setT] = useState(type || '');
   const qc = useQueryClient(); const [over, setOver] = useState(false); const fileRef = useRef(null);
   const { data } = useQuery({ queryKey: ['media-pick', q, page, t], queryFn: () => api.get('/admin/media', { params: { q: q || undefined, page, limit: 18, type: t || undefined } }).then((r) => r.data) });
-  const [upload, busy] = useUpload((rows) => { qc.invalidateQueries({ queryKey: ['media-pick'] }); setSel(multiple ? rows : [rows[0]]); });
+  const [upload, busy, prog] = useUpload((rows) => { qc.invalidateQueries({ queryKey: ['media-pick'] }); setSel(multiple ? rows : [rows[0]]); });
   const toggle = (m) => setSel((s) => (multiple ? (s.find((x) => x.id === m.id) ? s.filter((x) => x.id !== m.id) : [...s, m]) : [m]));
   return (
     <Modal wide title="Media library" onClose={onClose} footer={<><span className="me-auto small text-muted">{sel.length} selected</span><button className="btn btn-light" onClick={onClose}>Cancel</button><button className="btn btn-primary" disabled={!sel.length} onClick={() => onSelect(multiple ? sel : sel[0])}>Use selected</button></>}>
@@ -98,6 +115,7 @@ export function MediaPicker({ onClose, onSelect, type, multiple = false }) {
         <button className="btn btn-outline-primary ms-auto" disabled={busy} onClick={() => fileRef.current.click()}>{busy ? 'Uploading…' : '⬆ Upload'}</button>
         <input ref={fileRef} type="file" hidden multiple accept={type === 'video' ? 'video/*' : type === 'image' ? 'image/*' : 'image/*,video/*'} onChange={(e) => { upload(e.target.files); e.target.value = ''; }} />
       </div>
+      <UploadBar prog={prog} />
       <div className={`dropzone mb-3 ${over ? 'over' : ''}`} onDragOver={(e) => { e.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)} onDrop={(e) => { e.preventDefault(); setOver(false); upload(e.dataTransfer.files); }}>Drag & drop files here</div>
       <div className="mgrid">{(data ? data.data : []).map((m) => (
         <div key={m.id} className={`mitem ${sel.find((x) => x.id === m.id) ? 'sel' : ''}`} onClick={() => toggle(m)} role="button" tabIndex={0} onKeyDown={(e) => e.key === 'Enter' && toggle(m)}>

@@ -236,8 +236,7 @@ export function Footer() {
             <p style={{ fontSize: '.85rem' }}>
               {s.contact_address && <>{s.contact_address}<br /></>}{s.contact_phone && <>☎ {s.contact_phone}<br /></>}{s.contact_email && <a href={`mailto:${s.contact_email}`}>✉ {s.contact_email}</a>}
             </p></div>
-          <div><h4>{t(lang, 'quick_links')}</h4><ul>{(pages || []).map((p) => <li key={p.slug}><Link to={`/${lang}/page/${p.slug}`}>{p.title}</Link></li>)}
-            <li><a href={`/rss/${lang}.xml`}>{t(lang, 'rss')}</a></li><li><a href="/sitemap.xml">Sitemap</a></li></ul></div>
+          <div><h4>{t(lang, 'quick_links')}</h4><ul>{(pages || []).map((p) => <li key={p.slug}><Link to={`/${lang}/page/${p.slug}`}>{p.title}</Link></li>)}</ul></div>
           <div><h4>{t(lang, 'category')}</h4><ul>{(cats || []).filter((c) => !c.parent_id).slice(0, 8).map((c) => <li key={c.id}><Link to={`/${lang}/category/${c.slug}`}>{c[`name_${lang}`]}</Link></li>)}</ul></div>
           <div><h4>{t(lang, 'newsletter')}</h4><Newsletter lang={lang} dark /></div>
         </div>
