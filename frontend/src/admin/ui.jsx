@@ -101,6 +101,45 @@ export function UploadBar({ prog }) {
   );
 }
 
+/* ---------- multi-select for tables ---------- */
+export function useSelection(rows) {
+  const [sel, setSel] = useState([]);
+  const ids = (rows || []).map((r) => r.id);
+  const valid = sel.filter((i) => ids.includes(i));
+  const allChecked = ids.length > 0 && valid.length === ids.length;
+  return {
+    sel: valid, count: valid.length, allChecked, some: valid.length > 0 && !allChecked,
+    has: (id) => valid.includes(id),
+    toggle: (id) => setSel((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id])),
+    toggleAll: () => setSel(allChecked ? [] : ids),
+    clear: () => setSel([]),
+  };
+}
+export function SelectAll({ s }) {
+  return <input type="checkbox" className="form-check-input bulk-cb" aria-label="Select all" checked={s.allChecked} ref={(el) => { if (el) el.indeterminate = s.some; }} onChange={s.toggleAll} />;
+}
+export function RowCheck({ s, id }) {
+  return <input type="checkbox" className="form-check-input bulk-cb" aria-label="Select row" checked={s.has(id)} onChange={() => s.toggle(id)} />;
+}
+// Runs one request per selected id; reports how many worked.
+export async function runBulk(ids, fn, label) {
+  const res = await Promise.allSettled(ids.map((id) => fn(id)));
+  const ok = res.filter((r) => r.status === 'fulfilled').length; const bad = res.length - ok;
+  if (ok) toast(`${ok} ${label}`);
+  if (bad) toast(`${bad} failed${res.find((r) => r.status === 'rejected')?.reason?.response?.data?.error ? ': ' + res.find((r) => r.status === 'rejected').reason.response.data.error : ''}`, 'err');
+  return ok;
+}
+export function BulkBar({ s, children }) {
+  if (!s.count) return null;
+  return (
+    <div className="bulkbar" role="toolbar" aria-label="Bulk actions">
+      <b>{s.count} selected</b>
+      <span className="bulk-acts">{children}</span>
+      <button type="button" className="btn btn-sm btn-link ms-auto" onClick={s.clear}>Clear</button>
+    </div>
+  );
+}
+
 export function MediaPicker({ onClose, onSelect, type, multiple = false }) {
   const [q, setQ] = useState(''); const [page, setPage] = useState(1); const [sel, setSel] = useState([]); const [t, setT] = useState(type || '');
   const qc = useQueryClient(); const [over, setOver] = useState(false); const fileRef = useRef(null);

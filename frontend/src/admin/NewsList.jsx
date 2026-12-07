@@ -3,7 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import api, { mediaUrl } from '../services/api';
 import { useAuth } from '../store/AuthContext';
-import { Confirm, Pager, StatusBadge, dt, toast, toastErr } from './ui';
+import { BulkBar, Confirm, Pager, RowCheck, SelectAll, StatusBadge, dt, runBulk, toast, toastErr, useSelection } from './ui';
 
 const STATUS = ['', 'draft', 'pending', 'published', 'scheduled', 'archived'];
 
@@ -22,6 +22,9 @@ export default function NewsList() {
   const dup = useMutation({ mutationFn: (id) => api.post(`/admin/news/${id}/duplicate`), onSuccess: () => { toast('Duplicated as draft'); refresh(); }, onError: toastErr });
   const remove = useMutation({ mutationFn: (id) => api.delete(`/admin/news/${id}`), onSuccess: () => { toast('Deleted'); setDel(null); refresh(); }, onError: (e) => { toastErr(e); setDel(null); } });
   const canPublish = can('publish') || can('approve');
+  const S = useSelection(data && data.data); const [bulkDel, setBulkDel] = useState(false);
+  const bulkStatus = async (st, label) => { await runBulk(S.sel, (id) => api.patch(`/admin/news/${id}/status`, { status: st }), label); S.clear(); refresh(); };
+  const bulkDelete = async () => { setBulkDel(false); await runBulk(S.sel, (id) => api.delete(`/admin/news/${id}`), 'deleted'); S.clear(); refresh(); };
   return (
     <>
       <div className="d-flex flex-wrap gap-2 align-items-center mb-3">
@@ -34,11 +37,18 @@ export default function NewsList() {
         {can('create') && <Link className="btn btn-danger" to="/admin/news/new">+ New article</Link>}
       </div>
       <ul className="nav nav-pills mb-3">{STATUS.map((s) => <li key={s} className="nav-item"><button className={`nav-link py-1 ${status === s ? 'active bg-dark' : 'text-dark'}`} onClick={() => setParam('status', s)}>{s || 'All'}</button></li>)}</ul>
+      <BulkBar s={S}>
+        {canPublish && <button className="btn btn-sm btn-success" onClick={() => bulkStatus('published', 'published')}>Publish</button>}
+        {canPublish && <button className="btn btn-sm btn-outline-secondary" onClick={() => bulkStatus('draft', 'moved to draft')}>Move to draft</button>}
+        {canPublish && <button className="btn btn-sm btn-outline-secondary" onClick={() => bulkStatus('archived', 'archived')}>Archive</button>}
+        <button className="btn btn-sm btn-outline-danger" onClick={() => setBulkDel(true)}>Delete</button>
+      </BulkBar>
       <div className="panel p-0"><div className="table-responsive"><table className="table table-hover mb-0">
-        <thead><tr><th /><th>Headline</th><th>Category / District</th><th>Status</th><th>Flags</th><th>Views</th><th>Published</th><th className="text-end">Actions</th></tr></thead>
+        <thead><tr><th style={{ width: 36 }}><SelectAll s={S} /></th><th /><th>Headline</th><th>Category / District</th><th>Status</th><th>Flags</th><th>Views</th><th>Published</th><th className="text-end">Actions</th></tr></thead>
         <tbody>
           {(data ? data.data : []).map((n) => (
-            <tr key={n.id}>
+            <tr key={n.id} className={S.has(n.id) ? 'row-sel' : ''}>
+              <td><RowCheck s={S} id={n.id} /></td>
               <td style={{ width: 64 }}>{(() => { const yt = String(n.video_url || '').match(/(?:youtube(?:-nocookie)?\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/|live\/)|youtu\.be\/)([\w-]{11})/); const src = n.featured_image ? mediaUrl(n.featured_image) : yt ? `https://i.ytimg.com/vi/${yt[1]}/mqdefault.jpg` : null; return src ? <img className="thumb-sm" src={src} alt="" /> : <div className="thumb-sm" />; })()}</td>
               <td style={{ maxWidth: 380 }}><Link to={`/admin/news/${n.id}`} className="fw-semibold text-decoration-none">{n.title_kn || n.title_en}</Link>{n.title_kn && n.title_en && <div className="small text-muted">{n.title_en}</div>}<div className="small text-muted">{n.created_by_name}{n.reporter_name_en && ` · reporter: ${n.reporter_name_en}`}</div></td>
               <td className="small">{n.category_name_en || '—'}<br /><span className="text-muted">{n.district_name_en || ''}</span></td>
@@ -54,10 +64,11 @@ export default function NewsList() {
                 <button className="btn btn-sm btn-outline-danger" onClick={() => setDel(n)}>Delete</button>
               </td>
             </tr>))}
-          {data && !data.data.length && <tr><td colSpan={8} className="text-center text-muted py-4">No articles match.</td></tr>}
-          {isLoading && <tr><td colSpan={8} className="text-center py-4">Loading…</td></tr>}
+          {data && !data.data.length && <tr><td colSpan={9} className="text-center text-muted py-4">No articles match.</td></tr>}
+          {isLoading && <tr><td colSpan={9} className="text-center py-4">Loading…</td></tr>}
         </tbody></table></div></div>
       <Pager meta={data && data.meta} onChange={setPage} onLimit={(n) => { setLimit(n); setPage(1); }} />
+      {bulkDel && <Confirm text={`Delete ${S.count} selected article(s)? This cannot be undone.`} onNo={() => setBulkDel(false)} onYes={bulkDelete} />}
       {del && <Confirm text={`Delete “${del.title_kn || del.title_en}”?`} onNo={() => setDel(null)} onYes={() => remove.mutate(del.id)} />}
     </>
   );

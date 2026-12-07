@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import api from '../services/api';
 import { useAuth } from '../store/AuthContext';
 import { fromLocalInput, toLocalInput } from '../utils/i18n';
-import { Confirm, ImageField, Modal, Pager, toast, toastErr } from './ui';
+import { Confirm, ImageField, Modal, Pager, toast, toastErr, BulkBar, RowCheck, SelectAll, runBulk, useSelection } from './ui';
 
 function OptionsSelect({ field, register }) {
   const { data } = useQuery({ queryKey: ['opts', field.optionsFrom?.endpoint], enabled: !!field.optionsFrom, staleTime: 60000, queryFn: () => api.get(`/admin/${field.optionsFrom.endpoint}`, { params: { limit: 200 } }).then((r) => r.data.data) });
@@ -43,10 +43,13 @@ export default function CrudPage({ cfg }) {
   const { can } = useAuth(); const qc = useQueryClient();
   const [page, setPage] = useState(1); const [limit, setLimit] = useState(cfg.limit || 25); const [q, setQ] = useState(''); const [filters, setFilters] = useState({}); const [editing, setEditing] = useState(null); const [del, setDel] = useState(null);
   const canWrite = can(cfg.write || 'publish');
+  const [bulkDel, setBulkDel] = useState(false);
   const key = ['crud', cfg.endpoint, page, limit, q, filters];
   const { data, isLoading } = useQuery({ queryKey: key, queryFn: () => api.get(`/admin/${cfg.endpoint}`, { params: { page, limit, q: q || undefined, ...filters } }).then((r) => r.data), placeholderData: (p) => p });
   const invalidate = () => { qc.invalidateQueries({ queryKey: ['crud', cfg.endpoint] }); qc.invalidateQueries({ queryKey: ['opts'] }); };
   const remove = useMutation({ mutationFn: (id) => api.delete(`/admin/${cfg.endpoint}/${id}`), onSuccess: () => { toast('Deleted'); invalidate(); setDel(null); }, onError: (e) => { toastErr(e); setDel(null); } });
+  const S = useSelection(data && data.data);
+  const doBulkDelete = async () => { setBulkDel(false); await runBulk(S.sel, (id) => api.delete(`/admin/${cfg.endpoint}/${id}`), 'deleted'); S.clear(); invalidate(); };
   const move = async (row, dir) => {
     const ids = data.data.map((r) => r.id); const i = ids.indexOf(row.id); const j = i + dir; if (j < 0 || j >= ids.length) return;
     [ids[i], ids[j]] = [ids[j], ids[i]];
@@ -60,21 +63,23 @@ export default function CrudPage({ cfg }) {
         {(cfg.filters || []).map((f) => <select key={f.name} className="form-select" style={{ maxWidth: 170 }} value={filters[f.name] ?? ''} onChange={(e) => { setFilters({ ...filters, [f.name]: e.target.value }); setPage(1); }}><option value="">{f.label}</option>{f.options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}</select>)}
         {canWrite && <button className="btn btn-danger" onClick={() => setEditing({})}>+ Add new</button>}
       </div>
+      {canWrite && <BulkBar s={S}><button className="btn btn-sm btn-outline-danger" onClick={() => setBulkDel(true)}>Delete selected</button></BulkBar>}
       <div className="panel p-0"><div className="table-responsive"><table className="table table-hover mb-0">
-        <thead><tr>{cfg.columns.map((c) => <th key={c.label}>{c.label}</th>)}<th className="text-end">Actions</th></tr></thead>
+        <thead><tr>{canWrite && <th style={{ width: 36 }}><SelectAll s={S} /></th>}{cfg.columns.map((c) => <th key={c.label}>{c.label}</th>)}<th className="text-end">Actions</th></tr></thead>
         <tbody>
           {(data ? data.data : []).map((row) => (
-            <tr key={row.id}>{cfg.columns.map((c) => <td key={c.label}>{c.render ? c.render(row) : row[c.key]}</td>)}
+            <tr key={row.id} className={S.has(row.id) ? 'row-sel' : ''}>{canWrite && <td><RowCheck s={S} id={row.id} /></td>}{cfg.columns.map((c) => <td key={c.label}>{c.render ? c.render(row) : row[c.key]}</td>)}
               <td className="text-end text-nowrap">
                 {cfg.reorder && canWrite && <><button className="btn btn-sm btn-light" onClick={() => move(row, -1)} aria-label="Move up">↑</button><button className="btn btn-sm btn-light me-1" onClick={() => move(row, 1)} aria-label="Move down">↓</button></>}
                 {cfg.extraActions && cfg.extraActions(row)}
                 {canWrite ? <><button className="btn btn-sm btn-outline-primary me-1" onClick={() => api.get(`/admin/${cfg.endpoint}/${row.id}`).then((r) => setEditing(r.data.data)).catch(toastErr)}>Edit</button><button className="btn btn-sm btn-outline-danger" onClick={() => setDel(row)}>Delete</button></> : <span className="text-muted small">read-only</span>}
               </td></tr>))}
-          {data && !data.data.length && <tr><td colSpan={cfg.columns.length + 1} className="text-center text-muted py-4">Nothing here yet.</td></tr>}
-          {isLoading && <tr><td colSpan={cfg.columns.length + 1} className="text-center py-4">Loading…</td></tr>}
+          {data && !data.data.length && <tr><td colSpan={cfg.columns.length + 2} className="text-center text-muted py-4">Nothing here yet.</td></tr>}
+          {isLoading && <tr><td colSpan={cfg.columns.length + 2} className="text-center py-4">Loading…</td></tr>}
         </tbody></table></div></div>
       <Pager meta={data && data.meta} onChange={setPage} onLimit={(n) => { setLimit(n); setPage(1); }} />
       {editing && <FormModal cfg={cfg} row={editing.id ? editing : null} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); invalidate(); }} />}
+      {bulkDel && <Confirm text={`Delete ${S.count} selected item(s)? This cannot be undone.`} onNo={() => setBulkDel(false)} onYes={doBulkDelete} />}
       {del && <Confirm text={`Delete “${del[cfg.nameKey || 'id']}”? This cannot be undone.`} onNo={() => setDel(null)} onYes={() => remove.mutate(del.id)} />}
     </>
   );

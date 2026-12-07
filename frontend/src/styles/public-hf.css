@@ -28,7 +28,6 @@ body.public.tpl-hs-h05 .navlist > a, body.public.tpl-hs-h05 .navgroup-btn, body.
 body.public.tpl-hs-h05 .navlist > a:hover, body.public.tpl-hs-h05 .navgroup-btn:hover, body.public.tpl-hs-h05 .navgroup.open .navgroup-btn, body.public.tpl-hs-h05 .navgroup-link:hover + .navgroup-btn { background: rgba(0,0,0,.05); color: var(--g-1, var(--red)); }
 body.public.tpl-hs-h05 .navlist > a.active, body.public.tpl-hs-h05 .navgroup.has-active .navgroup-btn, body.public.tpl-hs-h05 .navgroup-link.active, body.public.tpl-hs-h05 .navgroup-link.active + .navgroup-btn { background: var(--g-1); color: #fff; }
 body.public.tpl-hs-h06 .masthead { padding: 6px 0; border-bottom: 0; }
-body.public.tpl-hs-h06 .masthead .brand img { height: min(var(--logo-h, 56px), 38px); }
 body.public.tpl-hs-h06 .masthead .brand .name { font-size: clamp(1.2rem, 3vw, 1.7rem); }
 body.public.tpl-hs-h06 .masthead .brand .tag { display: none; }
 body.public.tpl-hs-h06 .mainnav { border-bottom-width: 2px; }
@@ -82,7 +81,6 @@ body.public.tpl-hs-h14 .navlist > a, body.public.tpl-hs-h14 .navgroup-btn, body.
 body.public.tpl-hs-h14 .navlist > a:hover, body.public.tpl-hs-h14 .navgroup-btn:hover, body.public.tpl-hs-h14 .navgroup.open .navgroup-btn, body.public.tpl-hs-h14 .navgroup-link:hover + .navgroup-btn { border-color: var(--g-1); color: var(--g-1, var(--red)); background: transparent; }
 body.public.tpl-hs-h14 .navlist > a.active, body.public.tpl-hs-h14 .navgroup.has-active .navgroup-btn, body.public.tpl-hs-h14 .navgroup-link.active, body.public.tpl-hs-h14 .navgroup-link.active + .navgroup-btn { background: var(--g-1); border-color: var(--g-1); color: #fff; box-shadow: none; }
 body.public.tpl-hs-h15 .masthead { padding: 38px 0 26px; background: linear-gradient(180deg, var(--card), var(--bg-2, #f1f3f6)); border-bottom: 0; }
-body.public.tpl-hs-h15 .masthead .brand img { height: min(var(--logo-h, 56px), 96px); }
 body.public.tpl-hs-h15 .masthead .brand .name { font-size: clamp(2.4rem, 7vw, 4.6rem); }
 body.public.tpl-hs-h15 .masthead .brand .tag { font-size: .9rem; letter-spacing: .3em; text-transform: uppercase; }
 body.public.tpl-hs-h15 .mainnav .navlist { justify-content: space-evenly; }
@@ -191,9 +189,8 @@ body.public .social { gap: 5px; }
 body.public .social a.sb { width: 26px; height: 26px; }
 body.public .chip { padding: 2px 11px; font-size: .8rem; }
 body.public .masthead { padding: 6px 0 6px; }
-body.public .masthead .brand img { height: min(var(--logo-h, 56px), 76px); }
+body.public .masthead .brand img { height: var(--logo-h, 56px); width: var(--logo-w, auto); }
 body.public.tpl-hs-h15 .masthead { padding: 12px 0 8px; }
-body.public.tpl-hs-h15 .masthead .brand img { height: min(var(--logo-h, 56px), 84px); }
 body.public.tpl-hs-h07 .masthead { padding-top: 6px; }
 body.public .mainnav .wrap { gap: 4px; }
 body.public .navlist { gap: 0; }
@@ -202,3 +199,8 @@ body.public[class*='tpl-hs-'] .navlist > a, body.public[class*='tpl-hs-'] .navgr
 body.public.tpl-hs-h05 .masthead { padding: 8px 0; }
 body.public.tpl-hs-h08 .masthead { padding: 8px 0; }
 @media (max-width: 992px) { body.public .masthead { padding: 4px 0; } }
+
+/* no shadow on the header logo (image and text) */
+body.public .brand img { filter: none !important; box-shadow: none !important; }
+body.public .brand .name { text-shadow: none !important; }
+:root[data-theme='dark'] body.public .brand .name { text-shadow: none !important; }

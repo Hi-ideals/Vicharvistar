@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import api, { errMsg, mediaUrl } from '../services/api';
 import { useAuth } from '../store/AuthContext';
-import { Field, ImageField, Pager, StatusBadge, dt, toast, toastErr } from './ui';
+import { Field, ImageField, Pager, StatusBadge, dt, toast, toastErr, BulkBar, RowCheck, SelectAll, runBulk, useSelection } from './ui';
 
 /* ---------------- comments ---------------- */
 export function Comments() {
@@ -11,11 +11,15 @@ export function Comments() {
   const refresh = () => { qc.invalidateQueries({ queryKey: ['comments-admin'] }); qc.invalidateQueries({ queryKey: ['dash'] }); };
   const mod = useMutation({ mutationFn: ({ id, status }) => api.patch(`/admin/comments/${id}`, { status }), onSuccess: refresh, onError: toastErr });
   const del = useMutation({ mutationFn: (id) => api.delete(`/admin/comments/${id}`), onSuccess: () => { toast('Deleted'); refresh(); }, onError: toastErr });
+  const S = useSelection(data && data.data);
+  const bulkMod = async (st, label) => { await runBulk(S.sel, (id) => api.patch(`/admin/comments/${id}`, { status: st }), label); S.clear(); refresh(); };
+  const bulkDel = async () => { if (!window.confirm(`Delete ${S.count} selected comment(s)?`)) return; await runBulk(S.sel, (id) => api.delete(`/admin/comments/${id}`), 'deleted'); S.clear(); refresh(); };
   return (<>
     <div className="d-flex gap-2 align-items-center mb-3"><h4 className="m-0 me-auto">Comments</h4>{['pending', 'approved', 'rejected'].map((s) => <button key={s} className={`btn btn-sm ${status === s ? 'btn-dark' : 'btn-outline-dark'}`} onClick={() => { setStatus(s); setPage(1); }}>{s}</button>)}</div>
-    <div className="panel p-0"><table className="table mb-0"><tbody>{(data ? data.data : []).map((c) => <tr key={c.id}><td><b>{c.author_name}</b> <span className="text-muted small">{c.author_email}</span><div>{c.body}</div><div className="small text-muted">on <a href={`/kn/news/${c.news_slug}`} target="_blank" rel="noopener noreferrer">{c.news_title}</a> · {dt(c.created_at)}</div></td>
+    <BulkBar s={S}>{status !== 'approved' && <button className="btn btn-sm btn-success" onClick={() => bulkMod('approved', 'approved')}>Approve</button>}{status !== 'rejected' && <button className="btn btn-sm btn-outline-secondary" onClick={() => bulkMod('rejected', 'rejected')}>Reject</button>}{can('delete') && <button className="btn btn-sm btn-outline-danger" onClick={bulkDel}>Delete</button>}</BulkBar>
+    <div className="panel p-0"><table className="table mb-0"><thead><tr><th style={{ width: 36 }}><SelectAll s={S} /></th><th colSpan={2} className="small text-muted fw-normal">Select all on this page</th></tr></thead><tbody>{(data ? data.data : []).map((c) => <tr key={c.id} className={S.has(c.id) ? 'row-sel' : ''}><td style={{ width: 36 }}><RowCheck s={S} id={c.id} /></td><td><b>{c.author_name}</b> <span className="text-muted small">{c.author_email}</span><div>{c.body}</div><div className="small text-muted">on <a href={`/kn/news/${c.news_slug}`} target="_blank" rel="noopener noreferrer">{c.news_title}</a> · {dt(c.created_at)}</div></td>
       <td className="text-end text-nowrap">{status !== 'approved' && <button className="btn btn-sm btn-success me-1" onClick={() => mod.mutate({ id: c.id, status: 'approved' })}>Approve</button>}{status !== 'rejected' && <button className="btn btn-sm btn-outline-secondary me-1" onClick={() => mod.mutate({ id: c.id, status: 'rejected' })}>Reject</button>}{can('delete') && <button className="btn btn-sm btn-outline-danger" onClick={() => del.mutate(c.id)}>Delete</button>}</td></tr>)}
-      {data && !data.data.length && <tr><td className="text-center text-muted py-4">No {status} comments.</td></tr>}</tbody></table></div>
+      {data && !data.data.length && <tr><td colSpan={3} className="text-center text-muted py-4">No {status} comments.</td></tr>}</tbody></table></div>
     <Pager meta={data && data.meta} onChange={setPage} onLimit={(n) => { setLimit(n); setPage(1); }} />
   </>);
 }
@@ -25,10 +29,13 @@ export function Subscribers() {
   const qc = useQueryClient(); const [page, setPage] = useState(1); const [limit, setLimit] = useState(20);
   const { data } = useQuery({ queryKey: ['subs', page, limit], queryFn: () => api.get('/admin/subscribers', { params: { page, limit } }).then((r) => r.data), placeholderData: (p) => p });
   const del = useMutation({ mutationFn: (id) => api.delete(`/admin/subscribers/${id}`), onSuccess: () => { qc.invalidateQueries({ queryKey: ['subs'] }); toast('Removed'); }, onError: toastErr });
+  const S = useSelection(data && data.data);
+  const bulkDel = async () => { if (!window.confirm(`Remove ${S.count} selected subscriber(s)?`)) return; await runBulk(S.sel, (id) => api.delete(`/admin/subscribers/${id}`), 'removed'); S.clear(); qc.invalidateQueries({ queryKey: ['subs'] }); };
   const csv = () => { const rows = (data ? data.data : []).map((s) => `${s.email},${s.lang},${s.created_at}`); const b = new Blob([`email,language,subscribed_at\n${rows.join('\n')}`], { type: 'text/csv' }); const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'subscribers.csv'; a.click(); URL.revokeObjectURL(a.href); };
   return (<>
     <div className="d-flex align-items-center mb-3"><h4 className="m-0 me-auto">Newsletter subscribers</h4><button className="btn btn-outline-dark" onClick={csv}>Export this page (CSV)</button></div>
-    <div className="panel p-0"><table className="table mb-0"><thead><tr><th>Email</th><th>Language</th><th>Active</th><th>Subscribed</th><th /></tr></thead><tbody>{(data ? data.data : []).map((s) => <tr key={s.id}><td>{s.email}</td><td>{s.lang}</td><td>{s.is_active ? '✔' : '—'}</td><td>{dt(s.created_at)}</td><td className="text-end"><button className="btn btn-sm btn-outline-danger" onClick={() => del.mutate(s.id)}>Remove</button></td></tr>)}</tbody></table></div>
+    <BulkBar s={S}><button className="btn btn-sm btn-outline-danger" onClick={bulkDel}>Remove selected</button></BulkBar>
+    <div className="panel p-0"><table className="table mb-0"><thead><tr><th style={{ width: 36 }}><SelectAll s={S} /></th><th>Email</th><th>Language</th><th>Active</th><th>Subscribed</th><th /></tr></thead><tbody>{(data ? data.data : []).map((s) => <tr key={s.id} className={S.has(s.id) ? 'row-sel' : ''}><td><RowCheck s={S} id={s.id} /></td><td>{s.email}</td><td>{s.lang}</td><td>{s.is_active ? '✔' : '—'}</td><td>{dt(s.created_at)}</td><td className="text-end"><button className="btn btn-sm btn-outline-danger" onClick={() => del.mutate(s.id)}>Remove</button></td></tr>)}</tbody></table></div>
     <Pager meta={data && data.meta} onChange={setPage} onLimit={(n) => { setLimit(n); setPage(1); }} />
   </>);
 }

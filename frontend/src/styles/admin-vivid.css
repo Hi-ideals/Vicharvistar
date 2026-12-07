@@ -159,3 +159,28 @@ body.admin .upbar-fill.busy { background: repeating-linear-gradient(45deg, #7a1a
 body.admin .upbar-fill.ok { background: linear-gradient(90deg, #15803d, #22c55e); }
 body.admin .upbar-names { margin-top: 6px; font-size: .78rem; color: #6b7280; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 @keyframes upbar-move { to { background-position: 34px 0; } }
+
+/* bulk selection */
+body.admin .bulk-cb { width: 18px; height: 18px; cursor: pointer; margin: 0; vertical-align: middle; accent-color: #7a1a6e; }
+body.admin .table thead .bulk-cb { box-shadow: 0 0 0 2px rgba(255, 255, 255, .55); }
+body.admin tr.row-sel > td { background: #fbf0ff !important; }
+body.admin .bulkbar { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 14px; padding: 10px 14px; margin-bottom: 12px; border-radius: 12px; background: linear-gradient(90deg, #3d1166, #7a1a6e 60%, #c8102e); color: #fff; box-shadow: 0 8px 20px -10px #3d1166; position: sticky; top: 8px; z-index: 20; }
+body.admin .bulkbar .bulk-acts { display: flex; gap: 8px; flex-wrap: wrap; }
+body.admin .bulkbar .btn-link { color: #fff; }
+body.admin .bulkbar .btn-outline-secondary, body.admin .bulkbar .btn-outline-danger { background: #fff; }
+
+/* media library selection */
+body.admin .mitem .mcb { position: absolute; top: 8px; right: 8px; z-index: 3; width: 22px; height: 22px; background-color: #fff; border: 2px solid #7a1a6e; border-radius: 6px; box-shadow: 0 2px 6px rgba(0, 0, 0, .35); opacity: .85; }
+body.admin .mitem:hover .mcb, body.admin .mitem.msel .mcb { opacity: 1; }
+body.admin .mitem.msel { box-shadow: 0 0 0 3px #7a1a6e, var(--e2, 0 8px 18px rgba(0,0,0,.2)); }
+body.admin .mitem.msel img { filter: brightness(.85); }
+
+/* visible tick mark on the selection checkboxes */
+body.admin .bulk-cb { appearance: none; -webkit-appearance: none; background-color: #fff; border: 2px solid #7a1a6e; border-radius: 5px; width: 20px; height: 20px; background-repeat: no-repeat; background-position: center; background-size: 14px 14px; }
+body.admin .bulk-cb:checked { background-color: #7a1a6e; border-color: #7a1a6e; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath fill='none' stroke='%23fff' stroke-linecap='round' stroke-linejoin='round' stroke-width='3.5' d='M4 10.5l4 4 8-9'/%3E%3C/svg%3E"); }
+body.admin .bulk-cb:indeterminate { background-color: #7a1a6e; border-color: #7a1a6e; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath stroke='%23fff' stroke-linecap='round' stroke-width='3.5' d='M5 10h10'/%3E%3C/svg%3E"); }
+body.admin .table thead .bulk-cb { border-color: #fff; }
+body.admin .table thead .bulk-cb:checked, body.admin .table thead .bulk-cb:indeterminate { background-color: #fff; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath fill='none' stroke='%237a1a6e' stroke-linecap='round' stroke-linejoin='round' stroke-width='3.5' d='M4 10.5l4 4 8-9'/%3E%3C/svg%3E"); }
+body.admin .table thead .bulk-cb:indeterminate { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath stroke='%237a1a6e' stroke-linecap='round' stroke-width='3.5' d='M5 10h10'/%3E%3C/svg%3E"); }
+body.admin .mitem .mcb { width: 24px; height: 24px; background-size: 16px 16px; }
+body.admin .mitem .mcb:checked { background-color: #7a1a6e; }

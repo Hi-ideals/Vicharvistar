@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import api, { mediaUrl } from '../services/api';
 import { useAuth } from '../store/AuthContext';
-import { Confirm, Field, Modal, Pager, toast, toastErr, UploadBar, useUpload } from './ui';
+import { Confirm, Field, Modal, Pager, toast, toastErr, UploadBar, useUpload, BulkBar, SelectAll, runBulk, useSelection } from './ui';
 
 function CropDialog({ media, onClose, onDone }) {
   const imgRef = useRef(null); const [rect, setRect] = useState(null); const [drag, setDrag] = useState(null); const [busy, setBusy] = useState(false);
@@ -36,6 +36,8 @@ export default function MediaLibrary() {
   const folders = useQuery({ queryKey: ['media-folders'], queryFn: () => api.get('/admin/media-folders').then((r) => r.data.data) });
   const refresh = () => { qc.invalidateQueries({ queryKey: ['media'] }); qc.invalidateQueries({ queryKey: ['media-folders'] }); qc.invalidateQueries({ queryKey: ['media-pick'] }); };
   const [upload, busy, prog] = useUpload(refresh);
+  const S = useSelection(data && data.data); const [bulkDel, setBulkDel] = useState(false);
+  const doBulkDelete = async () => { setBulkDel(false); await runBulk(S.sel, (id) => api.delete(`/admin/media/${id}`), 'deleted'); S.clear(); refresh(); };
   const save = useMutation({ mutationFn: (m) => api.put(`/admin/media/${m.id}`, { alt_text: m.alt_text || null, caption: m.caption || null, folder_id: m.folder_id || null }), onSuccess: () => { toast('Saved'); refresh(); setSel(null); }, onError: toastErr });
   const remove = useMutation({ mutationFn: (id) => api.delete(`/admin/media/${id}`), onSuccess: () => { toast('Deleted'); refresh(); setDel(null); setSel(null); }, onError: toastErr });
   const addFolder = async () => { if (!newFolder.trim()) return; try { await api.post('/admin/media-folders', { name: newFolder.trim() }); setNewFolder(''); refresh(); } catch (e) { toastErr(e); } };
@@ -53,7 +55,9 @@ export default function MediaLibrary() {
         {folder && folder !== 'none' && can('delete') && <button className="btn btn-outline-danger" onClick={async () => { try { await api.delete(`/admin/media-folders/${folder}`); setFolder(''); refresh(); } catch (e) { toastErr(e); } }}>Delete this folder</button>}</div>
       <UploadBar prog={prog} />
       {can('create') && <div className={`dropzone mb-3 ${over ? 'over' : ''}`} onDragOver={(e) => { e.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)} onDrop={(e) => { e.preventDefault(); setOver(false); upload(e.dataTransfer.files, { folder_id: folder && folder !== 'none' ? folder : undefined }); }}>Drag & drop images or videos here. Images are compressed and converted to WebP automatically; video thumbnails are generated.</div>}
-      <div className="mgrid">{(data ? data.data : []).map((m) => <div key={m.id} className="mitem" role="button" tabIndex={0} onClick={() => setSel({ ...m })} onKeyDown={(e) => e.key === 'Enter' && setSel({ ...m })}>{m.type === 'video' && <span className="vid">VIDEO</span>}<img src={mediaUrl(m.thumb_url || m.url)} alt={m.alt_text || ''} loading="lazy" /><div className="cap">{m.original_name}</div></div>)}</div>
+      {can('delete') && data && data.data.length > 0 && <div className="d-flex align-items-center gap-2 mb-2 small"><label className="d-flex align-items-center gap-2 m-0" style={{ cursor: 'pointer' }}><SelectAll s={S} /> Select all on this page</label></div>}
+      {can('delete') && <BulkBar s={S}><button className="btn btn-sm btn-outline-danger" onClick={() => setBulkDel(true)}>Delete selected</button></BulkBar>}
+      <div className="mgrid">{(data ? data.data : []).map((m) => <div key={m.id} className={`mitem ${S.has(m.id) ? 'msel' : ''}`} role="button" tabIndex={0} onClick={() => setSel({ ...m })} onKeyDown={(e) => e.key === 'Enter' && setSel({ ...m })}>{can('delete') && <input type="checkbox" className="form-check-input bulk-cb mcb" aria-label="Select file" checked={S.has(m.id)} onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()} onChange={() => S.toggle(m.id)} />}{m.type === 'video' && <span className="vid">VIDEO</span>}<img src={mediaUrl(m.thumb_url || m.url)} alt={m.alt_text || ''} loading="lazy" /><div className="cap">{m.original_name}</div></div>)}</div>
       {data && !data.data.length && <p className="text-center text-muted my-5">No media found.</p>}
       <Pager meta={data && data.meta} onChange={setPage} onLimit={(n) => { setLimit(n); setPage(1); }} sizes={[12, 30, 60, 100]} />
       {sel && <Modal wide title="Media details" onClose={() => setSel(null)} footer={<>{can('delete') && <button className="btn btn-outline-danger me-auto" onClick={() => setDel(sel)}>Delete</button>}<button className="btn btn-light" onClick={() => setSel(null)}>Close</button>{can('update') && <button className="btn btn-danger" onClick={() => save.mutate(sel)}>Save</button>}</>}>
@@ -66,6 +70,7 @@ export default function MediaLibrary() {
             <Field label="Folder"><select className="form-select" value={sel.folder_id || ''} onChange={(e) => setSel({ ...sel, folder_id: e.target.value ? Number(e.target.value) : null })}><option value="">Unfiled</option>{(folders.data || []).map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}</select></Field></div></div>
       </Modal>}
       {crop && <CropDialog media={crop} onClose={() => setCrop(null)} onDone={() => { setCrop(null); setSel(null); refresh(); }} />}
+      {bulkDel && <Confirm text={`Delete ${S.count} selected file(s) permanently? Articles using them will lose the image.`} onNo={() => setBulkDel(false)} onYes={doBulkDelete} />}
       {del && <Confirm text="Delete this file permanently? Articles using it will lose the image." onNo={() => setDel(null)} onYes={() => remove.mutate(del.id)} />}
     </>
   );
