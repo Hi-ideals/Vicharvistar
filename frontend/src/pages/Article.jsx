@@ -54,7 +54,6 @@ export default function Article() {
           {rep && <span>{t(lang, 'by')}: <b>{rep}</b></span>}
           {catName && <span className="tagpill">{catName}</span>}
           <span>{t(lang, 'published')}: {fmtDateTime(n.published_at, lang)}</span>
-          {n.updated_at && n.updated_at !== n.created_at && Math.abs(new Date(n.updated_at) - new Date(n.published_at)) > 60000 && <span>{t(lang, 'updated')}: {fmtDateTime(n.updated_at, lang)}</span>}
           <span>⏱ {n.reading_time} {t(lang, 'min_read')}</span>
         </div>
         <div className="tools noprint" style={{ justifyContent: 'space-between', marginBottom: 14 }}>
