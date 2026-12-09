@@ -40,3 +40,7 @@ coverage/
 
 # Uploads (optional - uncomment if required)
 # uploads/
+
+# Database backups and archives - never upload
+backend/backups/
+backend/uploads.zip
