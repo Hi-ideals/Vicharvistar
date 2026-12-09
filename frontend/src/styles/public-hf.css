@@ -234,3 +234,57 @@ body.public .brand .name { text-shadow: none !important; }
 }
 .card a.card-cm:hover { transform: translateY(-2px); background: rgba(15, 118, 110, .18); color: #0f766e; }
 :root[data-theme='dark'] .card a.card-cm { color: #5eead4; background: rgba(94, 234, 212, .12); border-color: rgba(94, 234, 212, .3); }
+
+/* Mobile: keep the whole top bar on ONE row (date · social · language · theme · login) */
+@media (max-width: 600px) {
+  body.public .topbar .wrap { flex-wrap: nowrap; gap: 6px; padding-top: 4px; padding-bottom: 4px; min-height: 0;
+    overflow-x: auto; scrollbar-width: none; }
+  body.public .topbar .wrap::-webkit-scrollbar { display: none; }
+  body.public .topbar .left, body.public .topbar .right { flex-wrap: nowrap; flex: none; gap: 5px; }
+  body.public .topbar .left { font-size: .7rem; white-space: nowrap; }
+  body.public .topbar .tb-day, body.public .topbar .tb-weather { display: none; }
+  body.public .topbar .right { overflow: visible; max-width: none; }
+  body.public .topbar .social { gap: 4px; }
+  body.public .topbar .social a.sb { width: 21px; height: 21px; }
+  body.public .topbar .social a.sb svg { width: 11px; height: 11px; }
+  body.public .topbar .chip { padding: 1px 8px; font-size: .7rem; line-height: 1.6; white-space: nowrap; }
+}
+
+/* Top bar: vertically centre text in date, chips and icons (Kannada fonts sit high by default) */
+body.public .topbar .wrap { align-items: center; }
+body.public .topbar .left, body.public .topbar .right { align-items: center; }
+body.public .topbar .left > span, body.public .topbar .tb-date { display: inline-flex; align-items: center; line-height: 1.2; }
+body.public .topbar .chip {
+  display: inline-flex; align-items: center; justify-content: center;
+  height: 28px; padding: 0 12px; line-height: 1; font-size: .82rem; vertical-align: middle;
+}
+body.public .topbar .social { display: flex; align-items: center; }
+body.public .topbar .social a.sb { width: 28px; height: 28px; display: inline-flex; align-items: center; justify-content: center; }
+@media (max-width: 600px) {
+  body.public .topbar .chip { height: 22px; padding: 0 8px; font-size: .7rem; }
+  body.public .topbar .social a.sb { width: 22px; height: 22px; }
+}
+
+/* Main menu buttons: centre the text inside the pill with even space all round.
+   Kannada fonts have a deep descender area, so the text needs a little more room on top. */
+body.public .mainnav .navlist > a,
+body.public .mainnav .navgroup-link,
+body.public .mainnav .navgroup-btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  line-height: 1.25; padding-top: 12px; padding-bottom: 7px; padding-left: 16px; padding-right: 16px;
+}
+body.public .mainnav .navgroup-link + .navgroup-btn { padding-left: 6px; padding-right: 12px; }
+body.public .mainnav .navlist { align-items: center; gap: 6px; }
+
+/* Mobile menu items: even space above and below the text (Kannada glyphs sit high) */
+body.public .mnav a, body.public .mnav .mgroup-btn {
+  display: flex; align-items: center; min-height: 46px; line-height: 1.3;
+  padding-top: 14px; padding-bottom: 9px;
+}
+body.public .mnav .msub a { min-height: 40px; padding-top: 12px; padding-bottom: 7px; }
+
+/* Desktop drop-down menu items: centre the text vertically (Kannada glyphs sit high) */
+body.public .navlist .submenu a, body.public .submenu a {
+  display: flex; align-items: center; min-height: 44px; line-height: 1.3;
+  padding-top: 13px; padding-bottom: 8px; padding-left: 14px; padding-right: 14px;
+}

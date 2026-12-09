@@ -152,7 +152,7 @@ export function Header() {
     <header>
       <a className="skip" href="#main">Skip to content</a>
       <div className="topbar"><div className="wrap">
-        <div className="left"><span>{t(lang, 'day')[ist.getDay()]}, {dateStr}</span>{s && s.show_weather === '1' && <Weather city={s.weather_city || 'Bidar'} />}</div>
+        <div className="left"><span className="tb-date"><span className="tb-day">{t(lang, 'day')[ist.getDay()]}, </span>{dateStr}</span>{s && s.show_weather === '1' && <span className="tb-weather"><Weather city={s.weather_city || 'Bidar'} /></span>}</div>
         <div className="right">
           <PushToggle lang={lang} />
           <div className="social">{socials.map(([k, l]) => <a key={k} className={`sb sb-${l}`} href={s[k]} target="_blank" rel="noopener noreferrer" aria-label={k.replace('_url', '')} title={l}><SocialIcon name={l} size={15} /></a>)}</div>
