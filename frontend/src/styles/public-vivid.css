@@ -1,0 +1,167 @@
+/* ==========================================================================
+   Vivid theme for the public site: rich gradients + slightly larger type.
+   Loaded AFTER public.css and public-3d.css, so it only overrides, never replaces.
+   To undo it, remove the import of this file in layouts/PublicLayout.jsx.
+   ========================================================================== */
+:root {
+  --g-1: #c8102e; --g-2: #e0357a; --g-3: #6d28d9; --g-gold-1: #ffd166; --g-gold-2: #f2a31b;
+  --grad-brand: linear-gradient(120deg, var(--g-1) 0%, var(--g-2) 55%, var(--g-3) 100%);
+  --grad-brand-v: linear-gradient(180deg, #e0357a 0%, #c8102e 55%, #8f0b2a 100%);
+  --grad-deep: linear-gradient(120deg, var(--ts-nav-1, #1a1040) 0%, var(--ts-nav-2, #4a1273) 45%, var(--ts-nav-3, #a3123f) 100%);
+  --grad-gold: linear-gradient(135deg, var(--g-gold-1), var(--g-gold-2));
+  --gloss-red: var(--grad-brand-v);
+  --article-size: 1.26rem;
+}
+:root[data-theme='dark'] {
+  --grad-deep: linear-gradient(120deg, #0b0a24 0%, #2a0f4d 50%, #5d0c2a 100%);
+  --grad-brand: linear-gradient(120deg, #d92a47 0%, #c42b72 55%, #6d3bd0 100%);
+}
+
+/* ---- base type: a little bigger everywhere ---- */
+body.public { font-size: 1.0625rem; line-height: 1.7; }
+body.public .topbar { font-size: .9rem; }
+body.public .chip { font-size: .86rem; padding: 4px 14px; }
+body.public .btn-red { font-size: 1rem; padding: 9px 20px; }
+body.public .btn-line { font-size: .96rem; }
+body.public .datebox { font-size: .92rem; } body.public .datebox b { font-size: 1rem; }
+body.public .brand .tag { font-size: .8rem; }
+body.public .searchbar input { font-size: .98rem; padding: 8px 16px; width: 230px; }
+body.public .suggest a { font-size: 1rem; }
+
+/* ---- page background: soft colour wash ---- */
+body.public {
+  background:
+    radial-gradient(900px 520px at 8% -80px, rgba(224, 53, 122, .16), transparent 65%),
+    radial-gradient(900px 520px at 95% -60px, rgba(109, 40, 217, .14), transparent 65%),
+    linear-gradient(180deg, #fbf4fa 0%, #f3f5fc 420px, #f1f4fb 100%);
+  background-attachment: fixed;
+}
+:root[data-theme='dark'] body.public {
+  background:
+    radial-gradient(900px 520px at 8% -80px, rgba(217, 42, 71, .18), transparent 65%),
+    radial-gradient(900px 520px at 95% -60px, rgba(109, 59, 208, .2), transparent 65%),
+    linear-gradient(180deg, #0c0a1c 0%, #0a0f1f 100%);
+  background-attachment: fixed;
+}
+
+/* ---- top bar ---- */
+body.public .topbar { background: linear-gradient(90deg, rgba(200, 16, 46, .08), rgba(109, 40, 217, .09)); }
+
+/* ---- masthead ---- */
+body.public .masthead { background: linear-gradient(135deg, #ffffff 0%, #fff1f6 55%, #f3ecff 100%); }
+:root[data-theme='dark'] body.public .masthead { background: linear-gradient(135deg, #151a30 0%, #1c1535 60%, #261238 100%); }
+body.public .brand .name { font-size: clamp(2rem, 5vw, 3.1rem); }
+
+/* ---- main navigation: deep gradient bar, glowing pills ---- */
+body.public .mainnav { background: var(--grad-deep); border-bottom: 3px solid var(--g-gold-2); box-shadow: 0 8px 22px -8px rgba(26, 16, 64, .6); }
+body.public .navlist > a, body.public .navgroup-btn, body.public .navgroup-link { color: #fff; font-size: 1.05rem; font-weight: 600; }
+body.public .navlist > a:hover, body.public .navgroup-btn:hover, body.public .navgroup.open .navgroup-btn, body.public .navgroup-link:hover + .navgroup-btn {
+  background: rgba(255, 255, 255, .16); color: #fff; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .25);
+}
+body.public .navlist > a.active, body.public .navgroup.has-active .navgroup-btn, body.public .navgroup-link.active, body.public .navgroup-link.active + .navgroup-btn {
+  background: var(--grad-gold); color: #2a1a02; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .6), 0 6px 14px -4px rgba(242, 163, 27, .65);
+}
+body.public .navlist .submenu a { color: var(--ink); font-size: 1rem; }
+body.public .navlist .submenu a:hover, body.public .navlist .submenu a.active { background: linear-gradient(90deg, rgba(200, 16, 46, .1), rgba(109, 40, 217, .1)); color: var(--red); }
+body.public .submenu { border-top-color: var(--g-gold-2); }
+body.public .burger { background: rgba(255, 255, 255, .92); }
+body.public .burger span { background: var(--g-1); }
+
+/* ---- breaking ticker ---- */
+body.public .ticker { background: linear-gradient(90deg, var(--g-1) 0%, var(--g-2) 50%, var(--g-3) 100%); }
+body.public .ticker .label { font-size: .95rem; background: linear-gradient(180deg, #2a1a55, #120a2e); }
+body.public .ticker .move a { font-size: 1.02rem; }
+
+/* ---- section headings ---- */
+body.public .sec-head h2 { font-size: 1.55rem; background: none; color: var(--ts-heading, #14171c); -webkit-text-fill-color: var(--ts-heading, #14171c); }
+:root[data-theme='dark'] body.public .sec-head h2 { color: var(--ink); -webkit-text-fill-color: var(--ink); }
+body.public .sec-head h2::after { background: var(--grad-brand); height: 5px; }
+body.public .sec-head a.more { font-size: .95rem; color: var(--g-3); }
+body.public .box > h2 { font-size: 1.25rem; }
+body.public .box > h2::before { background: var(--grad-brand-v); }
+
+/* ---- cards ---- */
+body.public .card { background: var(--grad-brand) top / 100% 4px no-repeat, linear-gradient(180deg, var(--card) 0%, color-mix(in srgb, var(--card) 93%, #e0357a) 100%); }
+body.public .card .thumb { margin-top: 4px; }
+body.public .card h3 { font-size: 1.12rem; line-height: 1.4; }
+body.public .card.big h3 { font-size: clamp(1.35rem, 2.2vw, 1.8rem); }
+body.public .card p.sum { font-size: 1.04rem; line-height: 1.6; }
+body.public .card.big p.sum { font-size: 1.06rem; }
+body.public .card .meta, body.public .meta { font-size: .86rem; }
+body.public .tagpill { background: var(--grad-brand); font-size: .76rem; padding: 4px 12px; }
+body.public .row-card h3 { font-size: 1.08rem; }
+body.public .row-card:hover { background: linear-gradient(90deg, rgba(200, 16, 46, .07), rgba(109, 40, 217, .07)); }
+body.public .list-num .row-card::before { background: var(--grad-brand); -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent; text-shadow: none; font-size: 1.9rem; }
+body.public .byline { font-size: .86rem; }
+body.public .crumbs { font-size: .9rem; }
+
+/* ---- buttons, pager, forms ---- */
+body.public .btn-red, body.public .pager button.on { background: var(--grad-brand); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .4), 0 10px 18px -6px rgba(200, 16, 46, .55); }
+body.public .btn-line:hover, body.public .pager button:hover:not(.on) { background: linear-gradient(135deg, rgba(200, 16, 46, .08), rgba(109, 40, 217, .1)); }
+body.public .pu-btn { background: var(--grad-brand); }
+body.public .form input, body.public .form textarea, body.public .form select { font-size: 1.02rem; }
+
+/* ---- article page ---- */
+body.public .article h1 { font-size: clamp(1.9rem, 4vw, 2.9rem); }
+body.public .article .sub { font-size: 1.28rem; }
+body.public .article .byline { font-size: .95rem; }
+body.public .article .body { line-height: 2; }
+body.public .article .body blockquote { border-left: 0; background: var(--grad-brand-v) left / 5px 100% no-repeat, linear-gradient(90deg, rgba(200, 16, 46, .06), var(--card)); padding-left: 24px; }
+body.public .article .body a { color: var(--g-3); }
+body.public .share a, body.public .share button { font-size: .9rem; }
+
+/* ---- sliders ---- */
+body.public .hs-dots button.on, body.public .ad-dots button.on { background: var(--grad-brand); }
+body.public .hs-bar { background: var(--grad-brand); height: 4px; }
+body.public .hs-arrow:hover { background: var(--grad-brand); }
+body.public .to-top { background: var(--grad-brand-v); }
+
+/* ---- footer ---- */
+body.public .footer { background: linear-gradient(135deg, var(--ts-foot-1, #1a1040) 0%, var(--ts-foot-2, #3d1166) 45%, var(--ts-foot-3, #8e1239) 100%); color: #e3def0; }
+body.public .footer h4 { font-size: 1.12rem; }
+body.public .footer li { font-size: 1rem; }
+body.public .footer .copy { font-size: .9rem; color: #c9c0de; }
+body.public .footer a:hover { color: var(--g-gold-1); }
+body.public .footer .btn-red { background: var(--grad-gold); color: #2a1a02; box-shadow: 0 8px 16px -6px rgba(242, 163, 27, .6); }
+
+@media (max-width: 768px) {
+  body.public { font-size: 1rem; }
+  body.public .sec-head h2 { font-size: 1.35rem; }
+  body.public .card h3 { font-size: 1.12rem; }
+  body.public .navlist > a { font-size: 1rem; }
+}
+
+
+/* ---- footer bottom bar: copyright on the left, visitor counter on the right ---- */
+body.public .footer .copy { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px 20px; text-align: left; padding: 14px 0; }
+body.public .visitors { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; padding: 0; border: 0; }
+body.public .vis-pill { display: inline-flex; align-items: center; gap: 8px; padding: 6px 16px; border-radius: 999px; background: linear-gradient(135deg, rgba(255, 255, 255, .16), rgba(255, 255, 255, .06)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .22), 0 6px 14px -8px rgba(0, 0, 0, .5); color: #fff; }
+body.public .vis-ico { font-size: 1rem; }
+body.public .vis-n { font-size: 1.15rem; font-weight: 800; color: #ffd166; line-height: 1; font-variant-numeric: tabular-nums; }
+body.public .vis-l { font-size: .88rem; color: #e3def0; }
+@media (max-width: 720px) { body.public .footer .copy { justify-content: center; text-align: center; } body.public .visitors { justify-content: center; } }
+
+/* ---- page background colour ---- */
+:root { --paper: #f5f6f8; }
+body.public { background: var(--ts-bg, #f5f6f8); background-attachment: scroll; }
+:root[data-theme='dark'] body.public { background: linear-gradient(180deg, #0c0a1c 0%, #0a0f1f 100%); }
+
+/* numbered list (top stories): give the numbers room so the gradient text isn't clipped */
+body.public .list-num .row-card::before { line-height: 1.5; padding-top: 6px; padding-bottom: 4px; margin-top: 2px; align-self: start; overflow: visible; }
+
+/* row-card meta: "24 days ago" in crimson, view count in teal */
+body.public .row-card .meta { font-size: .9rem; font-weight: 600; color: #c8102e; }
+body.public .row-card .meta > *:not(:first-child) { color: #0f766e; }
+:root[data-theme='dark'] body.public .row-card .meta { color: #ff7b8d; }
+:root[data-theme='dark'] body.public .row-card .meta > *:not(:first-child) { color: #5eead4; }
+
+/* ---- background music mute button (bottom-left) ---- */
+.bgm-btn { position: fixed; left: 18px; bottom: 22px; z-index: 90; width: 46px; height: 46px; border-radius: 50%; border: 0; padding: 0; cursor: pointer; color: #fff; display: inline-flex; align-items: center; justify-content: center;
+  background: linear-gradient(135deg, #c8102e, #6d28d9); box-shadow: 0 10px 22px rgba(109, 40, 217, .4), 0 2px 4px rgba(0, 0, 0, .25), inset 0 1px 0 rgba(255, 255, 255, .35); transition: transform .15s, box-shadow .2s, filter .2s; }
+.bgm-btn:hover { transform: translateY(-2px); filter: brightness(1.08); }
+.bgm-btn:active { transform: translateY(1px); }
+.bgm-btn.is-muted { background: linear-gradient(135deg, #64748b, #334155); box-shadow: 0 8px 18px rgba(51, 65, 85, .4), inset 0 1px 0 rgba(255, 255, 255, .3); }
+.bgm-btn:focus-visible { outline: 3px solid #fff; outline-offset: 2px; box-shadow: 0 0 0 5px #14171c; }
+@media (max-width: 600px) { .bgm-btn { left: 12px; bottom: 16px; width: 42px; height: 42px; } }
+@media print { .bgm-btn { display: none !important; } }
+
