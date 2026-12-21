@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { useEditor, EditorContent } from '@tiptap/react';
+import { useEffect, useRef, useState } from 'react';
+import { useEditor, EditorContent, ReactNodeViewRenderer, NodeViewWrapper } from '@tiptap/react';
 import { Node, mergeAttributes } from '@tiptap/core'; // eslint-disable-line no-unused-vars
 import StarterKit from '@tiptap/starter-kit';
 import Image from '@tiptap/extension-image';
@@ -15,16 +15,75 @@ function AlignIcon({ k }) {
 }
 
 // <figure><img><figcaption> block so photos can carry captions (the sanitiser allows figure/figcaption).
+// Each image also stores its position (align: left | center | right) and its size (width: 10-100 % of the column).
+const ALIGNS = ['left', 'center', 'right', 'mid']; // mid = image in the middle, paragraph above on its left, paragraph below on its right
+const clampW = (w) => Math.max(10, Math.min(100, Math.round(Number(w) / 5) * 5 || 100));
 const Figure = Node.create({
   name: 'figure', group: 'block', atom: true, draggable: true, selectable: true,
-  addAttributes() { return { src: { default: null }, alt: { default: '' }, caption: { default: '' } }; },
+  addAttributes() {
+    return {
+      src: { default: null }, alt: { default: '' }, caption: { default: '' },
+      align: { default: 'center' }, width: { default: 100 },
+    };
+  },
   parseHTML() {
-    return [{ tag: 'figure', getAttrs: (el) => { const img = el.querySelector('img'); if (!img) return false; const fc = el.querySelector('figcaption'); return { src: img.getAttribute('src'), alt: img.getAttribute('alt') || '', caption: fc ? fc.textContent : '' }; } }];
+    return [{
+      tag: 'figure', getAttrs: (el) => {
+        const img = el.querySelector('img'); if (!img) return false; const fc = el.querySelector('figcaption');
+        const cls = el.getAttribute('class') || ''; const m = cls.match(/\bfig-(left|center|right|mid)\b/);
+        const w = (el.style && el.style.width) || '';
+        return { src: img.getAttribute('src'), alt: img.getAttribute('alt') || '', caption: fc ? fc.textContent : '', align: m ? m[1] : 'center', width: m && m[1] !== 'center' && /%$/.test(w) ? clampW(parseFloat(w)) : 100 };
+      },
+    }];
   },
   renderHTML({ node }) {
-    return ['figure', {}, ['img', { src: node.attrs.src, alt: node.attrs.alt || '' }], ...(node.attrs.caption ? [['figcaption', {}, node.attrs.caption]] : [])];
+    const { align, width } = node.attrs; const w = (align === 'left' || align === 'right') ? clampW(width) : 100; // centre/mid: no width style
+    const attrs = { class: `fig-${ALIGNS.includes(align) ? align : 'center'}` };
+    if (w < 100) attrs.style = `width: ${w}%`;
+    return ['figure', attrs, ['img', { src: node.attrs.src, alt: node.attrs.alt || '' }], ...(node.attrs.caption ? [['figcaption', {}, node.attrs.caption]] : [])];
   },
+  addNodeView() { return ReactNodeViewRenderer(FigureView); },
 });
+
+// Editor view of an image: drag it to move it between paragraphs, use the mini toolbar to place it
+// left / centre / right, and drag the corner handle to resize it.
+function FigureView({ node, updateAttributes, deleteNode, selected, editor }) {
+  const { src, alt, caption, align } = node.attrs; const side = align === 'left' || align === 'right';
+  const width = side ? clampW(node.attrs.width) : 100;
+  const [live, setLive] = useState(null); const figRef = useRef(null);
+  const w = live ?? width;
+  const startResize = (e) => {
+    e.preventDefault(); e.stopPropagation();
+    const fig = figRef.current; const col = fig && fig.closest('.ProseMirror'); if (!col) return;
+    const colW = col.clientWidth - 32; const startX = e.clientX; const startPx = fig.getBoundingClientRect().width;
+    const dir = align === 'right' ? -1 : 1; const factor = 1;
+    let cur = width;
+    const move = (ev) => { cur = Math.min(80, clampW(((startPx + dir * factor * (ev.clientX - startX)) / colW) * 100)); setLive(cur); };
+    const up = () => { window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); setLive(null); updateAttributes({ width: cur }); };
+    window.addEventListener('pointermove', move); window.addEventListener('pointerup', up);
+  };
+  const tb = (label, title, on, fn) => <button key={title} type="button" className={on ? 'on' : ''} title={title} aria-label={title} onMouseDown={(e) => e.preventDefault()} onClick={fn}>{label}</button>;
+  return (
+    <NodeViewWrapper as="figure" ref={figRef} className={`rte-fig fig-${align}${selected ? ' is-sel' : ''}`} style={{ width: `${w}%` }} data-drag-handle="" draggable="true">
+      {selected && editor.isEditable && (
+        <div className="fig-tools" contentEditable={false}>
+          <span className="fig-grip" title="Drag the image to move it">✥</span>
+          {tb('⇤', 'Place left (text wraps on the right)', align === 'left', () => updateAttributes({ align: 'left', width: width === 100 ? 50 : width }))}
+          {tb('↔', 'Centre – full width', align === 'center', () => updateAttributes({ align: 'center', width: 100 }))}
+          {tb('⇥', 'Place right (text wraps on the left)', align === 'right', () => updateAttributes({ align: 'right', width: width === 100 ? 50 : width }))}
+          {tb('⇹', 'Middle – text on both sides (paragraph above goes left, paragraph below goes right)', align === 'mid', () => updateAttributes({ align: 'mid', width: 100 }))}
+          <span className="fig-sep" />
+          {side && <>{[25, 33, 50, 66].map((p) => tb(`${p}%`, `Width ${p}% (text fills the rest)`, width === p, () => updateAttributes({ width: p })))}<span className="fig-sep" /></>}
+          {tb('🗑', 'Remove image', false, () => deleteNode())}
+        </div>
+      )}
+      <img src={src} alt={alt || ''} draggable={false} />
+      {caption && <figcaption>{caption}</figcaption>}
+      {selected && side && editor.isEditable && <span className="fig-resize" contentEditable={false} title="Drag to resize" onPointerDown={startResize} />}
+      {live !== null && <span className="fig-size" contentEditable={false}>{live}%</span>}
+    </NodeViewWrapper>
+  );
+}
 
 const Btn = ({ on, onClick, children, title, disabled }) => <button type="button" className={on ? 'on' : ''} onClick={onClick} title={title} aria-label={title} disabled={disabled}>{children}</button>;
 
@@ -39,7 +98,7 @@ export default function RichEditor({ value, onChange, placeholder }) {
       Table.configure({ resizable: false }), TableRow, TableHeader, TableCell,
     ],
     content: value || '',
-    editorProps: { attributes: { 'aria-label': placeholder || 'Article content', lang: 'kn' } },
+    editorProps: { attributes: { 'aria-label': placeholder || 'Blog content', lang: 'kn' } },
     onUpdate: ({ editor: e }) => { const h = e.getHTML(); setHtml(h); onChange(h === '<p></p>' ? '' : h); },
   });
   // external value changes (switching language tab / loading data)

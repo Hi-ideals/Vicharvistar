@@ -15,7 +15,7 @@ const articleOptions = {
     div: ['data-youtube-video'],
     '*': ['class', 'style'],
   },
-  allowedStyles: { '*': { 'text-align': [/^(left|right|center|justify)$/] } },
+  allowedStyles: { '*': { 'text-align': [/^(left|right|center|justify)$/] }, figure: { width: [/^\d{1,3}(\.\d+)?%$/] } },
   allowedSchemes: ['http', 'https', 'mailto', 'tel'],
   allowedSchemesByTag: { img: ['http', 'https'] },
   allowedIframeHostnames: ['www.youtube.com', 'youtube.com', 'www.youtube-nocookie.com'],

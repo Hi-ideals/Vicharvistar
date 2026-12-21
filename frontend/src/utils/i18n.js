@@ -19,7 +19,7 @@ const dict = {
   },
   en: {
     home: 'Home', latest: 'Latest Blogs', breaking: 'Breaking', search: 'Search', search_ph: 'Search blogs…', epaper: 'E-Paper', login: 'Login',
-    read_more: 'Read more', by: 'Written By', comments_n: 'comments', view_all: 'View all', top_headlines: 'Top Headlines', trending: 'Trending', most_read: 'Most Read',
+    read_more: 'Read more', by: 'Author By', comments_n: 'comments', view_all: 'View all', top_headlines: 'Top Headlines', trending: 'Trending', most_read: 'Most Read',
     editors_picks: "Editor's Picks", latest_updates: 'Latest Updates', video_news: 'Video Blogs', photo_gallery: 'Photo Gallery', opinion: 'Opinion & Editorial',
     special_reports: 'Special Reports', recently_viewed: 'Recently Viewed', newsletter: 'Blog Newsletter', newsletter_text: 'Get our latest blogs in your inbox.',
     email: 'Email', subscribe: 'Subscribe', subscribed: 'Thank you! You are subscribed.', follow_us: 'Follow us', contact: 'Contact', quick_links: 'Quick links',

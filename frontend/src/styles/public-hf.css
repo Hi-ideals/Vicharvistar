@@ -288,3 +288,31 @@ body.public .navlist .submenu a, body.public .submenu a {
   display: flex; align-items: center; min-height: 44px; line-height: 1.3;
   padding-top: 13px; padding-bottom: 8px; padding-left: 14px; padding-right: 14px;
 }
+
+/* ---- Images inside blog posts: auto-fit, centred by default; left/right with text wrapping (set in the editor) ---- */
+body.public .article .body img { display: block; max-width: 100%; height: auto; margin-left: auto; margin-right: auto; }
+body.public .article .body figure { max-width: 100%; margin: 18px auto; }
+body.public .article .body figure img { width: 100%; margin: 0; }
+body.public .article .body figure figcaption { text-align: center; margin-top: 6px; }
+body.public .article .body figure.fig-center { width: 100% !important; margin-left: 0; margin-right: 0; } /* centred = full width, no side gaps */
+body.public .article .body figure.fig-left { float: left; clear: left; margin: 6px 22px 14px 0; }
+body.public .article .body figure.fig-right { float: right; clear: right; margin: 6px 0 14px 22px; }
+body.public .article .body figure.fig-left:not([style*='width']), body.public .article .body figure.fig-right:not([style*='width']) { width: 50%; }
+body.public .article .body::after { content: ''; display: block; clear: both; }
+@media (max-width: 600px) {
+  body.public .article .body figure.fig-left, body.public .article .body figure.fig-right { float: none; width: 100% !important; margin: 16px 0; }
+  body.public .article .body figure[style*='width'] { width: 100% !important; }
+}
+
+/* "Middle – text on both sides": paragraph above | image | paragraph below, side by side (stacks on phones) */
+body.public .article .body > p:has(+ figure.fig-mid) { float: left; clear: both; width: calc(34% - 18px); margin-top: 4px; }
+body.public .article .body > figure.fig-mid { float: left; width: 32% !important; margin: 6px 18px 14px; }
+body.public .article .body > figure.fig-mid + p { float: left; width: calc(34% - 18px); margin-top: 4px; }
+body.public .article .body > figure.fig-mid + p + * { clear: both; }
+@media (max-width: 700px) {
+  body.public .article .body > p:has(+ figure.fig-mid), body.public .article .body > figure.fig-mid, body.public .article .body > figure.fig-mid + p { float: none; width: 100% !important; margin: 14px 0; }
+}
+
+/* side columns: keep justified, but wider columns + slightly smaller text keep word gaps small */
+body.public .article .body > p:has(+ figure.fig-mid),
+body.public .article .body > figure.fig-mid + p { text-align: justify !important; text-align-last: left; font-size: .95em; }

@@ -57,7 +57,7 @@ export default function NewsEditor() {
       <div className="mb-3"><label className="form-label fw-semibold">Headline ({lang === 'kn' ? 'ಕನ್ನಡ' : 'English'})</label><input className={`form-control form-control-lg ${lang === 'kn' ? 'kn-input' : ''}`} {...register(`${lang}.title`)} lang={lang} />{errs[`translations.${lang}.title`] && <div className="text-danger small">{errs[`translations.${lang}.title`]}</div>}</div>
       <div className="mb-3"><label className="form-label fw-semibold">Sub-headline</label><input className={`form-control ${lang === 'kn' ? 'kn-input' : ''}`} {...register(`${lang}.subtitle`)} lang={lang} /></div>
       <div className="mb-3"><label className="form-label fw-semibold">Short description (shown on cards & search)</label><textarea rows={2} maxLength={1000} className={`form-control ${lang === 'kn' ? 'kn-input' : ''}`} {...register(`${lang}.summary`)} lang={lang} /></div>
-      <label className="form-label fw-semibold">Article content</label>
+      <label className="form-label fw-semibold">Blog content</label>
       <Controller control={control} name={`${lang}.content`} render={({ field }) => <RichEditor value={field.value} onChange={field.onChange} placeholder={`${lang} content`} />} />
       <div className="row g-3 mt-1">
         <div className="col-md-6"><label className="form-label fw-semibold">SEO title ({lang})</label><input className="form-control" {...register(`${lang}.meta_title`)} /></div>
@@ -114,7 +114,7 @@ export default function NewsEditor() {
           <h1 style={{ fontFamily: "'Noto Serif Kannada', serif", fontWeight: 800 }}>{preview[tab].title || '(no headline)'}</h1>
           {preview[tab].subtitle && <p className="lead">{preview[tab].subtitle}</p>}
           {preview.featured_image && <figure><img src={mediaUrl(preview.featured_image)} alt="" style={{ width: '100%', borderRadius: 8 }} /><figcaption className="small text-muted">{preview.image_caption} {preview.image_credit && `— ${preview.image_credit}`}</figcaption></figure>}
-          <iframe title="Article preview" sandbox="" style={{ width: '100%', height: 420, border: '1px solid #e3e6ec', borderRadius: 8 }} srcDoc={`<meta charset="utf-8"><style>body{font:18px/1.9 'Noto Sans Kannada',Inter,sans-serif;margin:14px}img{max-width:100%}iframe,video{width:100%}</style>${preview[tab].content || ''}`} />
+          <iframe title="Blog preview" sandbox="" style={{ width: '100%', height: 420, border: '1px solid #e3e6ec', borderRadius: 8 }} srcDoc={`<meta charset="utf-8"><style>body{font:18px/1.9 'Noto Sans Kannada',Inter,sans-serif;margin:14px}img{max-width:100%}iframe,video{width:100%}</style>${preview[tab].content || ''}`} />
           <p className="small text-muted">Preview shows editor content; the server sanitises HTML on save.</p>
         </article>
       </Modal>}
