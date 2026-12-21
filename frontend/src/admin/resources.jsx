@@ -119,7 +119,7 @@ export const users = {
 };
 
 export const reporters = {
-  title: 'Reporters', singular: 'reporter', endpoint: 'reporters', write: 'manage_users', nameKey: 'name_en',
+  title: 'Authors', singular: 'author', endpoint: 'reporters', write: 'manage_users', nameKey: 'name_en',
   columns: [{ label: 'Photo', render: (r) => img(r.photo) }, { label: 'Kannada', key: 'name_kn' }, { label: 'English', key: 'name_en' }, { label: 'Base district', render: (r) => r.district_name_en || '—' }, { label: 'Login', render: (r) => r.email || <span className="text-muted">none</span> }, { label: 'Blogs', key: 'news_count' }, { label: 'Active', render: (r) => bool(r.is_active) }],
   fields: [
     { name: 'name_kn', label: 'Name (ಕನ್ನಡ)', required: true, kn: true, half: true }, { name: 'name_en', label: 'Name (English)', required: true, half: true },
@@ -127,7 +127,7 @@ export const reporters = {
     { name: 'district_id', label: 'Base district', type: 'select', int: true, optionsFrom: { endpoint: 'districts', ...nameOpt }, half: true },
     { name: 'district_ids', label: 'Assigned districts', type: 'multi', optionsFrom: { endpoint: 'districts', label: (d) => d.name_en } },
     { name: 'category_ids', label: 'Assigned categories', type: 'multi', optionsFrom: { endpoint: 'categories', label: (d) => d.name_en } },
-    { name: 'login_email', label: 'Login email', half: true, hint: 'Creates a Reporter login (new reporters only)', showIf: (w, isNew) => isNew }, { name: 'login_password', label: 'Login password (min 10)', half: true, hint: 'On edit: fill to reset the reporter’s password' },
+    { name: 'login_email', label: 'Login email', half: true, hint: 'Creates a login for this author (new authors only)', showIf: (w, isNew) => isNew }, { name: 'login_password', label: 'Login password (min 10)', half: true, hint: 'On edit: fill to reset the reporter’s password' },
     { name: 'is_active', label: 'Active', type: 'bool' },
   ],
   beforeSubmit: (p, row) => { const out = { ...p }; if (row) delete out.login_email; return out; },

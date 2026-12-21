@@ -7,7 +7,7 @@ const dict = {
     editors_picks: 'ಸಂಪಾದಕರ ಆಯ್ಕೆ', latest_updates: 'ಇತ್ತೀಚಿನ ಅಪ್‌ಡೇಟ್‌ಗಳು', video_news: 'ವಿಡಿಯೋ ಬ್ಲಾಗ್', photo_gallery: 'ಫೋಟೋ ಗ್ಯಾಲರಿ', opinion: 'ಅಭಿಪ್ರಾಯ ಮತ್ತು ಸಂಪಾದಕೀಯ',
     special_reports: 'ವಿಶೇಷ ವರದಿಗಳು', recently_viewed: 'ಇತ್ತೀಚೆಗೆ ನೋಡಿದ್ದು', newsletter: 'ಬ್ಲಾಗ್ ಸುದ್ದಿಪತ್ರ', newsletter_text: 'ಪ್ರತಿದಿನದ ಪ್ರಮುಖ ಬ್ಲಾಗ್‌ಗಳನ್ನು ಇಮೇಲ್‌ನಲ್ಲಿ ಪಡೆಯಿರಿ.',
     email: 'ಇಮೇಲ್', subscribe: 'ಚಂದಾದಾರರಾಗಿ', subscribed: 'ಧನ್ಯವಾದಗಳು! ನೀವು ಚಂದಾದಾರರಾಗಿದ್ದೀರಿ.', follow_us: 'ನಮ್ಮನ್ನು ಅನುಸರಿಸಿ', contact: 'ಸಂಪರ್ಕ', quick_links: 'ಮುಖ್ಯ ಲಿಂಕ್‌ಗಳು',
-    by: 'ಬರೆದವರು', published: 'ಪ್ರಕಟಿತ', updated: 'ಅಪ್‌ಡೇಟ್', min_read: 'ನಿಮಿಷ ಓದು', share: 'ಹಂಚಿಕೊಳ್ಳಿ', print: 'ಮುದ್ರಿಸಿ', font_size: 'ಅಕ್ಷರ ಗಾತ್ರ', related: 'ಸಂಬಂಧಿತ ಬ್ಲಾಗ್',
+    by: 'ಲೇಖಕರು', published: 'ಪ್ರಕಟಿತ', updated: 'ಅಪ್‌ಡೇಟ್', min_read: 'ನಿಮಿಷ ಓದು', share: 'ಹಂಚಿಕೊಳ್ಳಿ', print: 'ಮುದ್ರಿಸಿ', font_size: 'ಅಕ್ಷರ ಗಾತ್ರ', related: 'ಸಂಬಂಧಿತ ಬ್ಲಾಗ್',
     prev: 'ಹಿಂದಿನ ಬ್ಲಾಗ್', next: 'ಮುಂದಿನ ಬ್ಲಾಗ್', comments: 'ಕಾಮೆಂಟ್‌ಗಳು', name: 'ಹೆಸರು', your_comment: 'ನಿಮ್ಮ ಕಾಮೆಂಟ್', post_comment: 'ಕಾಮೆಂಟ್ ಸಲ್ಲಿಸಿ',
     comment_pending: 'ನಿಮ್ಮ ಕಾಮೆಂಟ್ ಪರಿಶೀಲನೆಯ ನಂತರ ಪ್ರಕಟವಾಗುತ್ತದೆ.', no_news: 'ಯಾವುದೇ ಬ್ಲಾಗ್ ಸಿಗಲಿಲ್ಲ.', loading: 'ಲೋಡ್ ಆಗುತ್ತಿದೆ…', error: 'ದೋಷ ಸಂಭವಿಸಿದೆ.',
     page_not_found: 'ಪುಟ ಸಿಗಲಿಲ್ಲ', back_home: 'ಮುಖಪುಟಕ್ಕೆ ಹೋಗಿ', all_districts: 'ಎಲ್ಲಾ ಜಿಲ್ಲೆಗಳು', all_categories: 'ಎಲ್ಲಾ ವಿಭಾಗಗಳು', category: 'ವಿಭಾಗ', district: 'ಜಿಲ್ಲೆ', reporter: 'ವರದಿಗಾರ',

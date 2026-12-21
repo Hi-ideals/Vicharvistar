@@ -14,7 +14,7 @@ const MENU = [
   ['Content', [['/admin/news', 'Blogs', 'news', 'read'], ['/admin/breaking', 'Breaking blog', 'bolt', 'publish'], ['/admin/categories', 'Categories', 'folder', 'read'], ['/admin/districts', 'Districts', 'pin', 'read'],
     ['/admin/videos', 'Videos', 'video', 'read'], ['/admin/galleries', 'Photo galleries', 'image', 'read'], ['/admin/pages', 'Pages', 'page', 'read'], ['/admin/media', 'Media library', 'library', 'read'], ['/admin/comments', 'Comments', 'comment', 'approve', false, ['approve', 'publish']]]],
   ['Site', [['/admin/navigation', 'Navigation menu', 'menu', 'publish'], ['/admin/ads', 'Advertisements', 'megaphone', 'manage_ads'], ['/admin/popups', 'Popups', 'popup', 'manage_ads'], ['/admin/seo', 'SEO', 'search', 'manage_settings'], ['/admin/settings', 'Website settings', 'gear', 'manage_settings'], ['/admin/theme', 'Theme settings', 'palette', 'manage_settings'], ['/admin/backups', 'Backups', 'backup', 'manage_settings']]],
-  ['People', [['/admin/reporters', 'Reporters', 'mic', 'manage_users'], ['/admin/users', 'Users & roles', 'users', 'manage_users'], ['/admin/subscribers', 'Subscribers', 'mail', 'manage_settings'], ['/admin/audit', 'Audit logs', 'log', 'manage_settings']]],
+  ['People', [['/admin/reporters', 'Authors', 'mic', 'manage_users'], ['/admin/users', 'Users & roles', 'users', 'manage_users'], ['/admin/subscribers', 'Subscribers', 'mail', 'manage_settings'], ['/admin/audit', 'Audit logs', 'log', 'manage_settings']]],
 ];
 
 // Line icons (24x24, stroke) so every menu entry looks consistent. Keys match the 3rd item of each MENU row.

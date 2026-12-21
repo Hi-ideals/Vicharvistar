@@ -5,7 +5,7 @@ import { useAuth } from '../store/AuthContext';
 import ViewsChart from './ViewsChart';
 import { StatusBadge, dt } from './ui';
 
-const TONES = { 'Total blogs': ['blue', '📰'], Published: ['green', '✅'], Drafts: ['slate', '📝'], Scheduled: ['amber', '⏰'], 'Awaiting approval': ['orange', '⏳'], 'Page views': ['purple', '👁'], Categories: ['teal', '🗂'], Users: ['indigo', '👥'], Reporters: ['rose', '🎙'], Subscribers: ['cyan', '✉'], 'Pending comments': ['pink', '💬'], Districts: ['lime', '📍'] };
+const TONES = { 'Total blogs': ['blue', '📰'], Published: ['green', '✅'], Drafts: ['slate', '📝'], Scheduled: ['amber', '⏰'], 'Awaiting approval': ['orange', '⏳'], 'Page views': ['purple', '👁'], Categories: ['teal', '🗂'], Users: ['indigo', '👥'], Authors: ['rose', '🎙'], Subscribers: ['cyan', '✉'], 'Pending comments': ['pink', '💬'], Districts: ['lime', '📍'] };
 const Stat = ({ n, l, to }) => { const [tone, ic] = TONES[l] || ['blue', '•']; const body = <div className={`stat tone-${tone}`}><span className="ico" aria-hidden="true">{ic}</span><div className="n">{Number(n ?? 0).toLocaleString('en-IN')}</div><div className="l">{l}</div></div>; return to ? <Link to={to} className="text-decoration-none text-reset">{body}</Link> : body; };
 
 export default function Dashboard() {
@@ -18,7 +18,7 @@ export default function Dashboard() {
       <h4 className="mb-3">Welcome, {user.name}</h4>
       <div className="row g-3 mb-3">
         {[['Total blogs', d.news.total, '/admin/news'], ['Published', d.news.published, '/admin/news?status=published'], ['Drafts', d.news.draft, '/admin/news?status=draft'], ['Scheduled', d.news.scheduled, '/admin/news?status=scheduled'],
-          ['Awaiting approval', d.news.pending, '/admin/news?status=pending'], ['Page views', d.totals.page_views], ['Categories', d.totals.categories, '/admin/categories'], ['Users', d.totals.users, '/admin/users'], ['Reporters', d.totals.reporters, '/admin/reporters'],
+          ['Awaiting approval', d.news.pending, '/admin/news?status=pending'], ['Page views', d.totals.page_views], ['Categories', d.totals.categories, '/admin/categories'], ['Users', d.totals.users, '/admin/users'], ['Authors', d.totals.reporters, '/admin/reporters'],
           ['Subscribers', d.totals.subscribers], ['Pending comments', d.totals.pending_comments, '/admin/comments'], ['Districts', d.totals.districts, '/admin/districts']].map(([l, n, to]) => <div key={l} className="col-6 col-md-4 col-xl-2"><Stat l={l} n={n} to={to} /></div>)}
       </div>
       <div className="row g-3">
