@@ -316,3 +316,12 @@ body.public .article .body > figure.fig-mid + p + * { clear: both; }
 /* side columns: keep justified, but wider columns + slightly smaller text keep word gaps small */
 body.public .article .body > p:has(+ figure.fig-mid),
 body.public .article .body > figure.fig-mid + p { text-align: justify !important; text-align-last: left; font-size: .95em; }
+
+/* Blog card whose featured image is switched off for the home page / lists */
+body.public .card .card-cat-noimg { padding: 14px 14px 0; }
+body.public .card .card-cat-noimg .tagpill { position: static; display: inline-block; margin: 0; }
+/* ▶ badge on blog cards that have a video */
+body.public .thumb { position: relative; }
+body.public .thumb .play-badge { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 52px; height: 52px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center; padding-left: 4px; font-size: 1.2rem; color: #fff;
+  background: rgba(0, 0, 0, .55); border: 2px solid rgba(255, 255, 255, .85); box-shadow: 0 4px 14px rgba(0, 0, 0, .35); pointer-events: none; }

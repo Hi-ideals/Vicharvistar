@@ -38,7 +38,8 @@ const meta = ({ lang, title, description, url, image, type = 'website', keywords
 };
 
 async function render(req) {
-  const parts = req.path.split('/').filter(Boolean);
+  const dec = (x) => { try { return decodeURIComponent(x); } catch { return x; } }; // Kannada slugs arrive %-encoded
+  const parts = req.path.split('/').filter(Boolean).map(dec);
   const lang = ['kn', 'en'].includes(parts[0]) ? parts[0] : 'kn';
   const [section, slug] = ['kn', 'en'].includes(parts[0]) ? [parts[1], parts[2]] : [parts[0], parts[1]];
   const s = await settings.all();
@@ -50,15 +51,15 @@ async function render(req) {
   const ga = s.google_analytics_id ? '' : '';
   const verif = s.search_console_verification ? `<meta name="google-site-verification" content="${esc(s.search_console_verification)}">` : '';
 
-  if (section === 'news' && slug) {
+  if ((section === 'blog' || section === 'news') && slug) {
     const n = await svc.publicBySlug(slug, lang);
     if (n) {
-      const url = `${base}/news/${n.slug}`; const catName = lang === 'kn' ? n.category_name_kn : n.category_name_en;
+      const url = `${base}/blog/${encodeURIComponent(n.slug)}`; const catName = lang === 'kn' ? n.category_name_kn : n.category_name_en;
       const author = lang === 'kn' ? n.reporter_name_kn : n.reporter_name_en;
       const desc = n.seo.meta_description || n.summary || '';
       head = meta({
         lang, title: `${n.seo.meta_title || n.title} | ${siteName}`, description: desc, url, canonical: n.seo.canonical_url, image: n.seo.og_image, type: 'article', keywords: n.seo.meta_keywords,
-        alternates: n.available_langs.map((l) => ({ lang: l, url: `${config.siteUrl}/${l}/news/${n.slug}` })),
+        alternates: n.available_langs.map((l) => ({ lang: l, url: `${config.siteUrl}/${l}/blog/${encodeURIComponent(n.slug)}` })),
         extra: `<meta property="article:published_time" content="${iso(n.published_at)}"><meta property="article:modified_time" content="${iso(n.updated_at)}">${catName ? `<meta property="article:section" content="${esc(catName)}">` : ''}${verif}`,
         jsonld: [
           { '@context': 'https://schema.org', '@type': 'NewsArticle', mainEntityOfPage: url, headline: String(n.title).slice(0, 110), description: desc,
@@ -73,7 +74,7 @@ async function render(req) {
       body = `<article><h1>${esc(n.title)}</h1>${n.subtitle ? `<h2>${esc(n.subtitle)}</h2>` : ''}${n.featured_image ? `<img src="${esc(abs(n.featured_image))}" alt="${esc(n.image_caption || n.title)}">` : ''}${n.content}</article>`;
       return { head, body, status: 200 };
     }
-    head = meta({ lang, title: `Not found | ${siteName}`, url: `${base}/news/${slug}`, extra: '<meta name="robots" content="noindex">' });
+    head = meta({ lang, title: `Not found | ${siteName}`, url: `${base}/blog/${encodeURIComponent(slug)}`, extra: '<meta name="robots" content="noindex">' });
     return { head, body: '', status: 404 };
   }
   let title = seo && seo.meta_title ? seo.meta_title : siteName; let description = (seo && seo.meta_description) || s[`tagline_${lang}`] || ''; let p = '';

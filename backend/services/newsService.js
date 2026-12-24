@@ -10,7 +10,7 @@ const PUBLIC_WHERE = "n.status = 'published' AND n.published_at <= UTC_TIMESTAMP
 function listSelect(lang) {
   const o = other(lang);
   return {
-    sql: `SELECT n.id, n.slug, n.featured_image, n.image_caption, n.image_credit, n.video_url, n.is_featured, n.is_breaking, n.is_trending,
+    sql: `SELECT n.id, n.slug, n.featured_image, n.show_image_home, n.show_image_single, n.image_caption, n.image_credit, n.video_url, n.show_video_home, n.show_video_single, n.is_featured, n.is_breaking, n.is_trending,
             n.is_editors_pick, n.priority, n.views, n.published_at, n.updated_at, n.status,
             COALESCE(t.title, t2.title) AS title, COALESCE(t.subtitle, t2.subtitle) AS subtitle, COALESCE(t.summary, t2.summary) AS summary,
             IF(t.id IS NULL, '${o}', '${lang}') AS content_lang,

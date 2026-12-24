@@ -97,7 +97,7 @@ function SearchBox({ lang }) {
     <form className="searchbar" role="search" onSubmit={submit} ref={box}>
       <input type="search" value={q} placeholder={t(lang, 'search_ph')} aria-label={t(lang, 'search')} onChange={(e) => { setQ(e.target.value); setOpen(true); }} onFocus={() => setOpen(true)} />
       {open && data && data.length > 0 && (
-        <div className="suggest">{data.map((s) => <Link key={s.slug} to={`/${lang}/news/${s.slug}`} onClick={() => setOpen(false)}>{s.title}</Link>)}</div>
+        <div className="suggest">{data.map((s) => <Link key={s.slug} to={`/${lang}/blog/${s.slug}`} onClick={() => setOpen(false)}>{s.title}</Link>)}</div>
       )}
     </form>
   );
@@ -186,7 +186,7 @@ export function Ticker() {
     <div className="ticker" role="marquee" aria-label={t(lang, 'breaking')}><div className="wrap">
       <div className="label">{lang === 'en' ? t(lang, 'breaking') : 'ಬ್ರೇಕಿಂಗ್ ಬ್ಲಾಗ್'}</div>
       <div className="track"><div className="move" style={{ '--dur': `${dur}s` }}>
-        {data.map((i) => (i.slug ? <Link key={i.id} to={`/${lang}/news/${i.slug}`}>{i.title}</Link> : i.url ? <a key={i.id} href={i.url}>{i.title}</a> : <span key={i.id} style={{ padding: '0 26px' }}>{i.title}</span>))}
+        {data.map((i) => (i.slug ? <Link key={i.id} to={`/${lang}/blog/${i.slug}`}>{i.title}</Link> : i.url ? <a key={i.id} href={i.url}>{i.title}</a> : <span key={i.id} style={{ padding: '0 26px' }}>{i.title}</span>))}
       </div></div>
     </div></div>
   );

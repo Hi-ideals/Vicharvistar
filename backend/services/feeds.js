@@ -14,7 +14,7 @@ exports.rss = asyncHandler(async (req, res) => {
   const s = await settings.all();
   const { rows } = await svc.publicList({ lang, limit: 30 });
   const name = s[`site_name_${lang}`] || 'Blog';
-  const items = rows.map((r) => `<item><title>${esc(r.title)}</title><link>${config.siteUrl}/${lang}/news/${r.slug}</link><guid isPermaLink="true">${config.siteUrl}/${lang}/news/${r.slug}</guid>
+  const items = rows.map((r) => `<item><title>${esc(r.title)}</title><link>${config.siteUrl}/${lang}/blog/${encodeURIComponent(r.slug)}</link><guid isPermaLink="true">${config.siteUrl}/${lang}/blog/${encodeURIComponent(r.slug)}</guid>
 <pubDate>${new Date(iso(r.published_at)).toUTCString()}</pubDate><category>${esc(lang === 'kn' ? r.category_name_kn : r.category_name_en)}</category>
 <description>${esc(r.summary || '')}</description>${r.featured_image ? `<enclosure url="${esc(abs(r.featured_image))}" type="image/webp" length="0"/>` : ''}</item>`).join('\n');
   res.type('application/rss+xml').send(`<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>${esc(name)}</title><link>${config.siteUrl}/${lang}</link>
@@ -33,7 +33,7 @@ exports.sitemap = asyncHandler(async (_req, res) => {
   const body = [entry(''), entry('/latest'), entry('/videos'), entry('/galleries'),
     ...cats.map((c) => entry(`/category/${c.slug}`)), ...dists.map((d) => entry(`/district/${d.slug}`)), ...pages.map((p) => entry(`/page/${p.slug}`)),
     ...gals.map((g) => entry(`/gallery/${g.slug}`)), ...vids.map((v) => entry(`/video/${v.slug}`)),
-    ...news.map((n) => entry(`/news/${n.slug}`, n.langs.split(','), n.updated_at))].join('\n');
+    ...news.map((n) => entry(`/blog/${encodeURIComponent(n.slug)}`, n.langs.split(','), n.updated_at))].join('\n');
   res.type('application/xml').send(`<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">${body}</urlset>`);
 });
 
@@ -45,7 +45,7 @@ exports.newsSitemap = asyncHandler(async (_req, res) => {
     const r = await svc.publicList({ lang, limit: 1000, sinceDays: 2, filterLang: true });
     r.rows.forEach((x) => rows.push({ ...x, lang }));
   }
-  const body = rows.map((r) => `<url><loc>${config.siteUrl}/${r.lang}/news/${r.slug}</loc><news:news><news:publication><news:name>${esc(s[`site_name_${r.lang}`] || 'Blog')}</news:name><news:language>${r.lang}</news:language></news:publication>
+  const body = rows.map((r) => `<url><loc>${config.siteUrl}/${r.lang}/blog/${encodeURIComponent(r.slug)}</loc><news:news><news:publication><news:name>${esc(s[`site_name_${r.lang}`] || 'Blog')}</news:name><news:language>${r.lang}</news:language></news:publication>
 <news:publication_date>${iso(r.published_at)}</news:publication_date><news:title>${esc(r.title)}</news:title></news:news></url>`).join('\n');
   res.type('application/xml').send(`<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:news="http://www.google.com/schemas/sitemap-news/0.9">${body}</urlset>`);
 });

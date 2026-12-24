@@ -5,7 +5,7 @@ import api, { mediaUrl } from '../services/api';
 import { useLang, useSeo, useSettings } from '../hooks';
 import { pick, t, fmtDate, timeAgo } from '../utils/i18n';
 import { parseTheme } from '../utils/theme';
-import { ByLine, NewsCard, RowCard, NumberRow, CardSkeleton, Thumb, href, imgOf } from '../components/NewsCard';
+import { ByLine, NewsCard, RowCard, NumberRow, CardSkeleton, Thumb, href, imgOf, hideImg } from '../components/NewsCard';
 import SocialIcon from '../components/SocialIcon';
 import AdSlot from '../components/AdSlot';
 import { Newsletter } from '../components/Chrome';
@@ -175,7 +175,7 @@ function BlogHome({ data, lang }) {
       <Head title={t(lang, 'latest_updates')} to={`/${lang}/latest`} lang={lang} />
       {feed.map((i, k) => (
         <article className="blog-item" key={i.id}>
-          <Link to={href(lang, i.slug)} aria-label={i.title}><Thumb src={imgOf(i)} title={i.title} alt={i.image_caption || i.title} eager={k === 0} /></Link>
+          {!hideImg(i) && <Link to={href(lang, i.slug)} aria-label={i.title}><Thumb src={imgOf(i)} title={i.title} alt={i.image_caption || i.title} eager={k === 0} /></Link>}
           <div>
             <div className="meta">{pick({ n_kn: i.category_name_kn, n_en: i.category_name_en }, 'n', lang) && <span className="tagpill">{pick({ n_kn: i.category_name_kn, n_en: i.category_name_en }, 'n', lang)}</span>}</div>
             <Link to={href(lang, i.slug)}><h3 className="headline">{i.title}</h3></Link>

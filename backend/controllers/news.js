@@ -152,7 +152,7 @@ function parseBody(body) {
   const bool = (k) => { if (body[k] !== undefined) out[k] = body[k] === true || body[k] === 1 || body[k] === '1' || body[k] === 'true' ? 1 : 0; };
   str('slug', 200); str('image_caption', 500); str('image_credit', 200);
   for (const k of ['category_id', 'district_id', 'reporter_id', 'featured_media_id']) int(k);
-  for (const k of ['is_featured', 'is_breaking', 'is_trending', 'is_editors_pick', 'allow_comments']) bool(k);
+  for (const k of ['is_featured', 'is_breaking', 'is_trending', 'is_editors_pick', 'allow_comments', 'show_image_home', 'show_image_single', 'show_video_home', 'show_video_single']) bool(k);
   if (body.priority !== undefined) { const n = Number(body.priority); if (!Number.isInteger(n) || n < -100 || n > 100) errors.priority = '-100..100'; else out.priority = n; }
   for (const k of ['featured_image', 'video_url']) {
     if (body[k] === undefined) continue;
@@ -232,17 +232,17 @@ exports.create = asyncHandler(async (req, res) => {
   const { out, note } = applyWorkflow(req.user, d, null);
   const t = out.translations;
   const slugSource = out.slug || (t.en && t.en.title) || (t.kn && t.kn.title) || 'news';
-  const slug = await uniqueSlug('news', slugSource, { fallbackPrefix: 'news' });
+  const slug = await uniqueSlug('news', slugSource, { fallbackPrefix: 'blog', keepKannada: !!out.slug }); // a typed slug may be Kannada
   const conn = await pool.getConnection();
   try {
     await conn.beginTransaction();
     const [r] = await conn.query(
       `INSERT INTO news (slug, category_id, district_id, reporter_id, created_by, featured_media_id, featured_image, image_caption, image_credit, video_url,
-         status, is_featured, is_breaking, is_trending, is_editors_pick, priority, allow_comments, published_at, scheduled_at, approved_by)
-       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+         status, is_featured, is_breaking, is_trending, is_editors_pick, priority, allow_comments, published_at, scheduled_at, approved_by, show_image_home, show_image_single, show_video_home, show_video_single)
+       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
       [slug, out.category_id ?? null, out.district_id ?? null, out.reporter_id ?? null, req.user.id, out.featured_media_id ?? null, out.featured_image ?? null,
         out.image_caption ?? null, out.image_credit ?? null, out.video_url ?? null, out.status || 'draft', out.is_featured || 0, out.is_breaking || 0,
-        out.is_trending || 0, out.is_editors_pick || 0, out.priority || 0, out.allow_comments ?? 1, out.published_at || null, out.scheduled_at || null, out.approved_by || null]);
+        out.is_trending || 0, out.is_editors_pick || 0, out.priority || 0, out.allow_comments ?? 1, out.published_at || null, out.scheduled_at || null, out.approved_by || null, out.show_image_home ?? 1, out.show_image_single ?? 0, out.show_video_home ?? 1, out.show_video_single ?? 0]);
     const id = r.insertId;
     for (const [lang, tr] of Object.entries(t)) {
       await conn.query(`INSERT INTO news_translations (news_id, lang, title, subtitle, summary, content, meta_title, meta_description, meta_keywords, canonical_url, og_image) VALUES (?,?,?,?,?,?,?,?,?,?,?)`,
@@ -265,10 +265,10 @@ exports.update = asyncHandler(async (req, res) => {
   const d = parseBody(req.body);
   const { out, note } = applyWorkflow(req.user, d, existing);
   const cols = ['category_id', 'district_id', 'reporter_id', 'featured_media_id', 'featured_image', 'image_caption', 'image_credit', 'video_url', 'status',
-    'is_featured', 'is_breaking', 'is_trending', 'is_editors_pick', 'priority', 'allow_comments', 'published_at', 'scheduled_at', 'approved_by'];
+    'is_featured', 'is_breaking', 'is_trending', 'is_editors_pick', 'priority', 'allow_comments', 'published_at', 'scheduled_at', 'approved_by', 'show_image_home', 'show_image_single', 'show_video_home', 'show_video_single'];
   const sets = []; const args = [];
   for (const c of cols) if (c in out) { sets.push(`${c} = ?`); args.push(out[c]); }
-  if (out.slug && out.slug !== existing.slug) { sets.push('slug = ?'); args.push(await uniqueSlug('news', out.slug, { excludeId: req.id, fallbackPrefix: 'news' })); }
+  if (out.slug && out.slug !== existing.slug) { sets.push('slug = ?'); args.push(await uniqueSlug('news', out.slug, { excludeId: req.id, fallbackPrefix: 'blog', keepKannada: true })); }
   const conn = await pool.getConnection();
   try {
     await conn.beginTransaction();
@@ -319,7 +319,7 @@ exports.setStatus = asyncHandler(async (req, res) => {
 exports.duplicate = asyncHandler(async (req, res) => {
   const n = await loadFull(req.id);
   if (!n) throw new ApiError(404, 'News not found');
-  const slug = await uniqueSlug('news', `${n.slug}-copy`, { fallbackPrefix: 'news' });
+  const slug = await uniqueSlug('news', `${n.slug}-copy`, { fallbackPrefix: 'blog', keepKannada: true });
   const conn = await pool.getConnection();
   try {
     await conn.beginTransaction();

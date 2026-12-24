@@ -6,15 +6,17 @@ import api, { mediaUrl } from '../services/api';
 import { useAuth } from '../store/AuthContext';
 import { fromLocalInput, toLocalInput } from '../utils/i18n';
 import RichEditor from './RichEditor';
+import { makeSlug } from '../utils/translit';
 import { ImageField, Modal, StatusBadge, toast, toastErr } from './ui';
 
 const emptyTr = { title: '', subtitle: '', summary: '', content: '', meta_title: '', meta_description: '', meta_keywords: '' };
-const blank = { slug: '', status: 'draft', category_id: '', district_id: '', reporter_id: '', featured_image: '', image_caption: '', image_credit: '', video_url: '', is_featured: false, is_breaking: false, is_trending: false, is_editors_pick: false,
+const blank = { slug: '', status: 'draft', category_id: '', district_id: '', reporter_id: '', featured_image: '', image_caption: '', image_credit: '', video_url: '', is_featured: false, is_breaking: false, is_trending: false, is_editors_pick: false, show_image_home: true, show_image_single: false, show_video_home: true, show_video_single: false, // new blogs: image/video on home/lists only by default
   priority: 0, allow_comments: true, published_at: '', scheduled_at: '', tags: '', category_ids: [], kn: emptyTr, en: emptyTr };
 
 const fromApi = (n) => ({
   ...blank, ...Object.fromEntries(['slug', 'status', 'category_id', 'district_id', 'reporter_id', 'featured_image', 'image_caption', 'image_credit', 'video_url', 'priority'].map((k) => [k, n[k] ?? blank[k]])),
   ...Object.fromEntries(['is_featured', 'is_breaking', 'is_trending', 'is_editors_pick', 'allow_comments'].map((k) => [k, !!n[k]])),
+  ...Object.fromEntries(['show_image_home', 'show_image_single', 'show_video_home', 'show_video_single'].map((k) => [k, n[k] === undefined || n[k] === null ? true : !!n[k]])),
   published_at: toLocalInput(n.published_at), scheduled_at: toLocalInput(n.scheduled_at), tags: (n.tags || []).join(', '), category_ids: n.category_ids || [],
   kn: { ...emptyTr, ...(n.translations.kn || {}) }, en: { ...emptyTr, ...(n.translations.en || {}) },
 });
@@ -38,7 +40,7 @@ export default function NewsEditor() {
     const body = {
       slug: f.slug || undefined, status, category_id: f.category_id || null, district_id: f.district_id || null, reporter_id: f.reporter_id || null, featured_image: f.featured_image || null,
       image_caption: f.image_caption || null, image_credit: f.image_credit || null, video_url: f.video_url || null, is_featured: f.is_featured, is_breaking: f.is_breaking, is_trending: f.is_trending,
-      is_editors_pick: f.is_editors_pick, priority: Number(f.priority) || 0, allow_comments: f.allow_comments,
+      is_editors_pick: f.is_editors_pick, show_image_home: f.show_image_home, show_image_single: f.show_image_single, show_video_home: f.show_video_home, show_video_single: f.show_video_single, priority: Number(f.priority) || 0, allow_comments: f.allow_comments,
       published_at: status === 'published' && f.published_at ? fromLocalInput(f.published_at) : undefined, scheduled_at: status === 'scheduled' ? fromLocalInput(f.scheduled_at) : undefined,
       tags: f.tags.split(',').map((x) => x.trim()).filter(Boolean), category_ids: f.category_ids.map(Number),
       translations: { kn: trPayload(f.kn), en: trPayload(f.en) },
@@ -48,6 +50,17 @@ export default function NewsEditor() {
       toast(r.data.message || 'Saved'); qc.invalidateQueries({ queryKey: ['admin-news'] }); qc.invalidateQueries({ queryKey: ['dash'] });
       if (isNew) nav(`/admin/news/${r.data.data.id}`, { replace: true }); else { reset(fromApi(r.data.data)); qc.setQueryData(['news-edit', id], r.data.data); }
     } catch (e) { setErrs((e.response && e.response.data && e.response.data.details) || {}); toastErr(e); } finally { setBusy(false); }
+  };
+  // URL slug: new blogs get it from the headline (English if given, else Kannada converted to English letters)
+  // until the user types their own. Saved blogs keep their slug so old links keep working.
+  const [slugTouched, setSlugTouched] = useState(false);
+  const knTitle = watch('kn.title'); const enTitle = watch('en.title');
+  const slugFromHeadline = () => makeSlug((enTitle || '').trim() || knTitle || '');
+  useEffect(() => { if (isNew && !slugTouched) setValue('slug', slugFromHeadline()); }, [isNew, slugTouched, knTitle, enTitle]); // eslint-disable-line react-hooks/exhaustive-deps
+  const slugReg = register('slug');
+  const onSlugInput = (e) => {
+    const v = e.target.value.toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9\u0C80-\u0CFF\u200C\u200D-]/g, '').replace(/-{2,}/g, '-').slice(0, 90);
+    e.target.value = v; setSlugTouched(true); slugReg.onChange(e);
   };
   if (!isNew && existing.isLoading) return <div>Loading…</div>;
   if (!isNew && existing.isError) return <div className="alert alert-danger">Could not load this article (it may not exist, or you may not have access).</div>;
@@ -94,16 +107,31 @@ export default function NewsEditor() {
             <label className="form-label fw-semibold mb-1">Tags</label><input className="form-control kn-input" placeholder="comma, separated, tags" {...register('tags')} />
           </div>
           <div className="panel mb-3"><h5>Featured image & media</h5>
-            <Controller control={control} name="featured_image" render={({ field }) => <ImageField value={field.value} onChange={(u, m) => { field.onChange(u); if (m && !getValues('image_caption')) setValue('image_caption', m.caption || ''); }} />} />
+            <Controller control={control} name="featured_image" render={({ field }) => <ImageField value={field.value} sizeNote={{ rec: [1200, 675], min: [800, 450] }} onChange={(u, m) => { field.onChange(u); if (m && !getValues('image_caption')) setValue('image_caption', m.caption || ''); }} />} />
+            <div className="border rounded-3 px-3 py-2 mb-2 bg-light">
+              <div className="small fw-semibold text-muted mb-1">Show the featured image on:</div>
+              <div className="form-check mb-1"><input className="form-check-input" type="checkbox" id="show_image_home" {...register('show_image_home')} /><label className="form-check-label" htmlFor="show_image_home">Home page & blog lists</label></div>
+              <div className="form-check"><input className="form-check-input" type="checkbox" id="show_image_single" {...register('show_image_single')} /><label className="form-check-label" htmlFor="show_image_single">Blog page (single post)</label></div>
+            </div>
             <input className="form-control mb-2 kn-input" placeholder="Image caption" {...register('image_caption')} /><input className="form-control mb-2" placeholder="Image credit (photographer / agency)" {...register('image_credit')} />
             <Controller control={control} name="video_url" render={({ field }) => <ImageField label="Video (optional)" type="video" value={field.value} onChange={(u) => field.onChange(u)} hint="YouTube link or an uploaded video" />} />
+            <div className="border rounded-3 px-3 py-2 mb-2 bg-light">
+              <div className="small fw-semibold text-muted mb-1">Show the video on:</div>
+              <div className="form-check mb-1"><input className="form-check-input" type="checkbox" id="show_video_home" {...register('show_video_home')} /><label className="form-check-label" htmlFor="show_video_home">Home page & blog lists</label></div>
+              <div className="form-check"><input className="form-check-input" type="checkbox" id="show_video_single" {...register('show_video_single')} /><label className="form-check-label" htmlFor="show_video_single">Blog page (single post)</label></div>
+            </div>
           </div>
           {canPublish && <div className="panel mb-3"><h5>Placement & schedule</h5>
             {[['is_featured', 'Feature on homepage'], ['is_breaking', 'Breaking blog (ticker)'], ['is_trending', 'Trending'], ['is_editors_pick', "Editor's pick"], ['allow_comments', 'Allow comments']].map(([k, l]) => <div key={k} className="form-check form-switch mb-1"><input className="form-check-input" type="checkbox" id={k} {...register(k)} /><label className="form-check-label" htmlFor={k}>{l}</label></div>)}
             <label className="form-label fw-semibold mt-2 mb-1">Priority (−100…100, higher first)</label><input type="number" className="form-control mb-2" {...register('priority')} />
             <label className="form-label fw-semibold mb-1">Publish date/time (India time)</label><input type="datetime-local" className="form-control mb-2" {...register('published_at')} />
             <label className="form-label fw-semibold mb-1">Schedule for (India time)</label><input type="datetime-local" className="form-control" {...register('scheduled_at')} />{errs.scheduled_at && <div className="text-danger small">{errs.scheduled_at}</div>}
-            <label className="form-label fw-semibold mt-2 mb-1">URL slug</label><input className="form-control" placeholder="auto from English headline" {...register('slug')} />
+            <label className="form-label fw-semibold mt-2 mb-1 d-flex align-items-center">URL slug
+              <button type="button" className="btn btn-link btn-sm ms-auto p-0" title="English letters, made from the headline" onClick={() => { setValue('slug', slugFromHeadline(), { shouldDirty: true }); if (isNew) setSlugTouched(false); }}>↺ English</button>
+              <button type="button" className="btn btn-link btn-sm ms-2 p-0" title="Kannada letters, from the Kannada headline" disabled={!knTitle} onClick={() => { setValue('slug', makeSlug(knTitle, 90, true), { shouldDirty: true }); setSlugTouched(true); }}>↺ ಕನ್ನಡ</button></label>
+            <input className="form-control" placeholder="made from the headline – or type your own" {...slugReg} onChange={onSlugInput} />
+            <div className="form-text">English or Kannada letters, numbers and hyphens. Link: <code>/kn/blog/{w.slug || 'your-blog-title'}</code>{!isNew && ' · Changing this changes the blog\'s link – old shared links will stop working.'}</div>
+            {errs.slug && <div className="text-danger small">{errs.slug}</div>}
           </div>}
           {!canPublish && <div className="alert alert-info small">Your articles are reviewed by an editor before they go live. Use <b>Submit for approval</b> when ready.</div>}
         </div>

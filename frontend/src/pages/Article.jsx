@@ -42,7 +42,7 @@ export default function Article() {
   if (isError) return error?.response?.status === 404 ? <NotFound /> : <div className="empty">{t(lang, 'error')}</div>;
   const catName = pick({ c_kn: n.category_name_kn, c_en: n.category_name_en }, 'c', lang);
   const rep = pick({ r_kn: n.reporter_name_kn, r_en: n.reporter_name_en }, 'r', lang);
-  const url = `${window.location.origin}/${lang}/news/${n.slug}`;
+  const url = `${window.location.origin}/${lang}/blog/${encodeURIComponent(n.slug)}`;
   return (
     <div className="layout">
       <article className="article">
@@ -65,8 +65,8 @@ export default function Article() {
             <button className="chip" onClick={() => window.print()}>🖨 {t(lang, 'print')}</button>
           </div>
         </div>
-        {n.featured_image && <figure className="lead"><img src={mediaUrl(n.featured_image)} alt={n.image_caption || n.title} fetchPriority="high" />{(n.image_caption || n.image_credit) && <figcaption>{n.image_caption}{n.image_credit && ` — ${n.image_credit}`}</figcaption>}</figure>}
-        {n.video_url && <div className="player" style={{ marginBottom: 18 }}>{/youtube\.com|youtu\.be/.test(n.video_url) ? <iframe title={n.title} src={`https://www.youtube-nocookie.com/embed/${(n.video_url.match(/(?:v=|youtu\.be\/|embed\/)([\w-]{11})/) || [])[1]}`} allowFullScreen  referrerPolicy="strict-origin-when-cross-origin" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" /> : <video controls src={mediaUrl(n.video_url)} />}</div>}
+        {n.featured_image && !(n.show_image_single === 0 || n.show_image_single === false || n.show_image_single === '0') && <figure className="lead"><img src={mediaUrl(n.featured_image)} alt={n.image_caption || n.title} fetchPriority="high" />{(n.image_caption || n.image_credit) && <figcaption>{n.image_caption}{n.image_credit && ` — ${n.image_credit}`}</figcaption>}</figure>}
+        {n.video_url && !(n.show_video_single === 0 || n.show_video_single === false || n.show_video_single === '0') && <div className="player" style={{ marginBottom: 18 }}>{/youtube\.com|youtu\.be/.test(n.video_url) ? <iframe title={n.title} src={`https://www.youtube-nocookie.com/embed/${(n.video_url.match(/(?:v=|youtu\.be\/|embed\/)([\w-]{11})/) || [])[1]}`} allowFullScreen  referrerPolicy="strict-origin-when-cross-origin" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" /> : <video controls src={mediaUrl(n.video_url)} />}</div>}
         <AdSlot position="article" />
         {/* Content is sanitised server-side (sanitize-html allow-list) before it is stored. */}
         <div className="body" dangerouslySetInnerHTML={{ __html: String(n.content || '').replace(/<iframe(?![^>]*referrerpolicy)/gi, '<iframe referrerpolicy="strict-origin-when-cross-origin"') }} />

@@ -57,7 +57,7 @@ export default function NewsList() {
               <td>{n.views}</td><td className="small">{n.published_at ? dt(n.published_at) : '—'}</td>
               <td className="text-end text-nowrap">
                 {n.status === 'pending' && canPublish && <button className="btn btn-sm btn-success me-1" onClick={() => setStatus.mutate({ id: n.id, status: 'published' })}>Approve & publish</button>}
-                {n.status === 'published' && <a className="btn btn-sm btn-outline-secondary me-1" href={`/kn/news/${n.slug}`} target="_blank" rel="noopener noreferrer">View</a>}
+                {n.status === 'published' && <a className="btn btn-sm btn-outline-secondary me-1" href={`/kn/blog/${n.slug}`} target="_blank" rel="noopener noreferrer">View</a>}
                 <Link className="btn btn-sm btn-outline-primary me-1" to={`/admin/news/${n.id}`}>Edit</Link>
                 {can('create') && <button className="btn btn-sm btn-outline-secondary me-1" onClick={() => dup.mutate(n.id)}>Duplicate</button>}
                 {canPublish && n.status !== 'archived' && <button className="btn btn-sm btn-outline-secondary me-1" onClick={() => setStatus.mutate({ id: n.id, status: 'archived' })}>Archive</button>}

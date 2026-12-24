@@ -1,11 +1,14 @@
 import { lazy, Suspense } from 'react';
-import { Navigate, Route, Routes } from 'react-router-dom';
+import { Navigate, Route, Routes, useLocation, useParams } from 'react-router-dom';
 import PublicLayout from './layouts/PublicLayout';
 import Home from './pages/Home';
 import Listing from './pages/Listing';
 import Article from './pages/Article';
 import { Videos, VideoDetail, Galleries, GalleryDetail, StaticPage } from './pages/Media';
 import NotFound from './pages/NotFound';
+
+// Old /kn/news/<slug> links (already shared) → new /kn/blog/<slug>
+function OldNewsLink() { const { slug } = useParams(); const loc = useLocation(); return <Navigate to={loc.pathname.replace(/\/news\/[^/]+\/?$/, `/blog/${encodeURIComponent(slug)}`) + loc.search + loc.hash} replace />; }
 
 const AdminLayout = lazy(() => import('./admin/AdminLayout'));
 const Login = lazy(() => import('./admin/Login'));
@@ -60,7 +63,8 @@ export default function App() {
           <Route path="search" element={<Listing kind="search" />} />
           <Route path="category/:slug" element={<Listing kind="category" />} />
           <Route path="district/:slug" element={<Listing kind="district" />} />
-          <Route path="news/:slug" element={<Article />} />
+          <Route path="blog/:slug" element={<Article />} />
+          <Route path="news/:slug" element={<OldNewsLink />} />
           <Route path="videos" element={<Videos />} />
           <Route path="video/:slug" element={<VideoDetail />} />
           <Route path="galleries" element={<Galleries />} />

@@ -63,6 +63,9 @@ app.get('/robots.txt', routes.feeds.robots);
 app.use('/api', notFound);
 
 // Production: serve the built SPA with server-rendered head tags for SEO
+// Blog links moved from /kn/news/<slug> to /kn/blog/<slug>: send old links (and Google) to the new address
+app.get(/^\/(kn|en)\/news\/([^/]+)\/?$/, (req, res) => res.redirect(301, `/${req.params[0]}/blog/${req.params[1]}`));
+
 if (seo.hasBuild()) {
   app.use(express.static(seo.distDir, { index: false, maxAge: '7d', setHeaders: (res, p) => { if (p.endsWith('.html')) res.setHeader('Cache-Control', 'no-cache'); } }));
   app.get('/{*splat}', async (req, res, next) => {

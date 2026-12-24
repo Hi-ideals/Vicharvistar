@@ -4,7 +4,15 @@ import { pick, timeAgo, fmtDate, t } from '../utils/i18n';
 
 // A news item with no featured image but a YouTube link shows the video's own thumbnail.
 const ytId = (u) => { const m = String(u || '').match(/(?:youtube(?:-nocookie)?\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/|live\/)|youtu\.be\/)([\w-]{11})/); return m ? m[1] : null; };
-export const imgOf = (it) => (it && (it.featured_image || (ytId(it.video_url) ? `https://i.ytimg.com/vi/${ytId(it.video_url)}/hqdefault.jpg` : null))) || null;
+// show_image_home = 0 → the editor turned the featured image off for the home page and lists
+// show_video_home = 0 → the editor turned the video off for the home page and lists
+const off = (v) => v === 0 || v === false || v === '0';
+const imgOn = (it) => !!it && !off(it.show_image_home);
+export const videoOn = (it) => !!it && !!it.video_url && !off(it.show_video_home);
+export const imgOf = (it) => (it && ((imgOn(it) && it.featured_image) || (videoOn(it) && ytId(it.video_url) ? `https://i.ytimg.com/vi/${ytId(it.video_url)}/hqdefault.jpg` : null))) || null;
+// hide the picture area only when the editor switched the image off and no video picture is shown instead
+export const hideImg = (it) => !!it && !imgOn(it) && !imgOf(it);
+const PlayBadge = () => <span className="play-badge" aria-label="Video">▶</span>;
 export const thumbOf = (u) => (u && /^\/uploads\/.+\.webp$/.test(u) && !u.endsWith('-thumb.webp') ? u.replace(/\.webp$/, '-thumb.webp') : u);
 
 export function Thumb({ src, alt = '', title = '', thumb = true, eager = false, children }) {
@@ -33,16 +41,19 @@ export function ByLine({ item, lang, hideComments = false }) {
   );
 }
 
-export const href = (lang, slug) => `/${lang}/news/${slug}`;
+export const href = (lang, slug) => `/${lang}/blog/${slug}`;
 
 export function NewsCard({ item, lang, big = false, showSummary = true, showCat = true }) {
   const cat = pick({ n_kn: item.category_name_kn, n_en: item.category_name_en }, 'n', lang);
   return (
     <article className={`card ${big ? 'big' : ''}`}>
       <Link to={href(lang, item.slug)} aria-label={item.title}>
-        <Thumb src={imgOf(item)} title={item.title} alt={item.image_caption || item.title} thumb={!big} eager={big}>
-          {showCat && cat && <span className="tagpill">{cat}</span>}
-        </Thumb>
+        {hideImg(item)
+          ? (showCat && cat && <div className="card-cat-noimg"><span className="tagpill">{cat}</span></div>)
+          : <Thumb src={imgOf(item)} title={item.title} alt={item.image_caption || item.title} thumb={!big} eager={big}>
+              {showCat && cat && <span className="tagpill">{cat}</span>}
+              {videoOn(item) && <PlayBadge />}
+            </Thumb>}
         <h3 className="headline">{item.title}</h3>
       </Link>
       <ByLine item={item} lang={lang} hideComments />
@@ -58,7 +69,7 @@ export function NewsCard({ item, lang, big = false, showSummary = true, showCat 
 export function RowCard({ item, lang }) {
   return (
     <Link to={href(lang, item.slug)} className="row-card">
-      {item.featured_image !== undefined && <Thumb src={imgOf(item)} title={item.title} alt={item.title} />}
+      {item.featured_image !== undefined && !hideImg(item) && <Thumb src={imgOf(item)} title={item.title} alt={item.title} />}
       <div><h3 className="headline">{item.title}</h3><div className="meta"><span>{timeAgo(item.published_at, lang)}</span></div></div>
     </Link>
   );

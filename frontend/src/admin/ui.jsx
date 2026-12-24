@@ -176,7 +176,29 @@ function FieldPreview({ value }) {
   return <img className="thumb-sm" style={st} src={mediaUrl(value)} alt="" />;
 }
 
-export function ImageField({ label, value, onChange, hint, type = 'image' }) {
+// Shows the recommended / minimum size and checks the chosen image's real width × height.
+function SizeNote({ value, rec, min }) {
+  const [dim, setDim] = useState(null);
+  useEffect(() => {
+    setDim(null);
+    if (!value || /\.(mp4|webm|mov)(\?|$)/i.test(value)) return undefined;
+    let alive = true; const img = new Image();
+    img.onload = () => { if (alive) setDim({ w: img.naturalWidth, h: img.naturalHeight }); };
+    img.onerror = () => { if (alive) setDim({ err: true }); };
+    img.src = mediaUrl(value);
+    return () => { alive = false; };
+  }, [value]);
+  const small = dim && !dim.err && (dim.w < min[0] || dim.h < min[1]);
+  return (
+    <div className="form-text">
+      <div>📐 Recommended: <b>{rec[0]} × {rec[1]} px</b> (landscape 16:9) · Minimum: <b>{min[0]} × {min[1]} px</b> · JPG / PNG / WebP</div>
+      {dim && !dim.err && <div style={{ color: small ? '#b45309' : '#15803d', fontWeight: 600 }}>
+        {small ? '⚠' : '✓'} This image: {dim.w} × {dim.h} px{small ? ' – smaller than the minimum, it may look blurry' : ''}</div>}
+    </div>
+  );
+}
+
+export function ImageField({ label, value, onChange, hint, type = 'image', sizeNote }) {
   const [open, setOpen] = useState(false);
   return (
     <div className="mb-3">
@@ -188,6 +210,7 @@ export function ImageField({ label, value, onChange, hint, type = 'image' }) {
           <button type="button" className="btn btn-sm btn-outline-secondary me-1" onClick={() => setOpen(true)}>Choose from library</button>
           {value && <button type="button" className="btn btn-sm btn-link text-danger" onClick={() => onChange('')}>Remove</button>}
           {hint && <div className="form-text">{hint}</div>}
+          {sizeNote && type === 'image' && <SizeNote value={value} rec={sizeNote.rec} min={sizeNote.min} />}
         </div>
       </div>
       {open && <MediaPicker type={type} onClose={() => setOpen(false)} onSelect={(m) => { onChange(m.url, m); setOpen(false); }} />}
